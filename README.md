@@ -45,8 +45,16 @@ WhatsApp no le entrega el número de la persona a las páginas web, así que hay
 
 Para no armar esos links a mano, abre
 `https://SantiagoAndres1702.github.io/Registro-votantes/enlaces.html`,
-pega los celulares (uno por línea, con el nombre antes si quieres) y toca **Enviar** en cada uno:
+trae los contactos del líder o pega los celulares (uno por línea, con el nombre antes si quieres) y toca **Enviar** en cada uno:
 se abre WhatsApp con el chat de esa persona y el mensaje con su link ya escrito.
+
+Para traer los contactos (se leen en el mismo celular, no se suben a ningún lado):
+
+- **Android (Chrome):** botón **Elegir contactos**, marca los que quieras.
+- **iPhone:** Contactos → **Listas** → mantén presionado **Todos los contactos** (o una lista) → **Exportar** → **Guardar en Archivos**; luego **Importar archivo** en la página.
+- **Google Contacts / Excel:** exporta en .vcf o .csv y usa **Importar archivo**.
+
+Solo se toman celulares colombianos (10 números que empiezan por 3; quita +57 y espacios) y no se repiten números.
 
 ## Sobre el autocompletado con la cédula
 
