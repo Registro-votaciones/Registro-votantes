@@ -15,12 +15,12 @@ var COLUMNAS = [
   'Fecha de registro', 'Cédula', 'Nombres y apellidos', 'Celular', 'Cumpleaños',
   'Dirección', 'Puesto de votación', 'Mesa', 'Género musical', 'Referido por',
   'Autoriza datos', 'Última actualización', 'Estado de seguimiento', 'Notas', 'Consultar puesto',
-  'Barrio', 'Municipio', 'Ubicación (mapa)'
+  'Ciudad', 'Ubicación (mapa)'
 ];
 var COL_CEDULA = 2; // columna B
 var COL_PUESTO = 7; // columna G
 var COL_LINK = 15;  // columna O
-var COL_BARRIO = 16; // columnas P (barrio), Q (municipio), R (link al mapa)
+var COL_CIUDAD = 16; // columnas P (ciudad) y Q (link al mapa)
 // Chat oficial de WhatsApp de la Registraduría para consultar el puesto con la cédula
 var WHATSAPP_PUESTO = '573102579432';
 
@@ -119,12 +119,12 @@ function ponerLink(hoja, fila, cedula, puesto) {
   }
 }
 
-// Barrio, municipio y, si la persona compartió su ubicación, un link que abre el mapa.
+// Ciudad y, si la persona compartió su ubicación, un link que abre el mapa.
 function ponerUbicacion(hoja, fila, d) {
   var lat = Number(d.lat), lng = Number(d.lng);
   var hayUbic = isFinite(lat) && isFinite(lng) && lat !== 0 && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && d.lat !== '' && d.lng !== '';
-  hoja.getRange(fila, COL_BARRIO, 1, 2).setValues([[limpio(d.barrio), limpio(d.municipio)]]);
-  var celda = hoja.getRange(fila, COL_BARRIO + 2);
+  hoja.getRange(fila, COL_CIUDAD).setValue(limpio(d.ciudad));
+  var celda = hoja.getRange(fila, COL_CIUDAD + 1);
   if (hayUbic) celda.setFormula('=HYPERLINK("https://www.google.com/maps?q=' + lat + ',' + lng + '","📍 Ver en el mapa")');
   else celda.clearContent();
 }

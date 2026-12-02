@@ -15,7 +15,7 @@
   $("politica").textContent =
     "Responsable: " + (C.RESPONSABLE || "el organizador") + ". " +
     "En cumplimiento de la Ley 1581 de 2012 y el Decreto 1377 de 2013, tus datos (nombre, cédula, " +
-    "cumpleaños, celular, dirección, barrio, ubicación si la compartes, puesto de votación y gustos musicales) se usarán únicamente para " +
+    "cumpleaños, celular, dirección, ciudad, ubicación si la compartes, puesto de votación y gustos musicales) se usarán únicamente para " +
     "contactarte, informarte sobre actividades y hacer acompañamiento hasta el día de las elecciones. " +
     "No se venderán ni se compartirán con terceros. Como titular puedes conocer, actualizar, rectificar " +
     "o pedir que se borren tus datos, y revocar esta autorización en cualquier momento escribiendo a " +
@@ -147,7 +147,7 @@
     telefono: function () { return /^3\d{9}$/.test(digits($("telefono").value)); },
     cumpleanos: function () { return !!parseFecha(); },
     direccion: function () { return $("direccion").value.trim().length >= 5; },
-    barrio: function () { return $("barrio").value.trim().length >= 2; },
+    ciudad: function () { return $("ciudad").value.trim().length >= 3; },
     genero: function () { return !!$("genero").value; }
   };
 
@@ -203,10 +203,8 @@
       nombre: titleCase($("nombre").value),
       telefono: digits($("telefono").value),
       cumpleanos: parseFecha(),
-      // El barrio también va pegado a la dirección: así se lee completa en la hoja
-      direccion: $("direccion").value.trim() + (dir.barrio ? ", barrio " + titleCase(dir.barrio) : ""),
-      barrio: titleCase(dir.barrio || ""),
-      municipio: titleCase(dir.municipio || ""),
+      direccion: window.Direccion ? window.Direccion.ordenar($("direccion").value) : $("direccion").value.trim(),
+      ciudad: titleCase(dir.ciudad || $("ciudad").value),
       lat: dir.lat || "",
       lng: dir.lng || "",
       puesto: $("puesto").value.trim() || "Por consultar",

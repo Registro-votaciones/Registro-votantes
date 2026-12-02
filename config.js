@@ -27,8 +27,4 @@ window.APP_CONFIG = {
   // Chat oficial de WhatsApp de la Registraduría (consulta de puesto con la cédula).
   // Número publicado en febrero de 2026; déjalo vacío para ocultar el botón.
   WHATSAPP_PUESTO: "573102579432",
-
-  // Municipio que aparece ya escrito en el formulario (la persona lo puede cambiar).
-  // Ej: "Neiva". Si se deja vacío, se llena solo cuando la persona usa su ubicación.
-  MUNICIPIO: "",
 };

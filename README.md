@@ -37,14 +37,16 @@ Ese nombre queda guardado en la columna **Referido por**.
 
 ## Dirección fácil
 
-- **📍 Estoy en mi casa: usar mi ubicación.** El celular pide permiso, y con el GPS se llenan solos la calle o carrera, el número (cuando el mapa lo tiene), el barrio y el municipio. Además guarda las coordenadas: en la hoja aparece la columna **Ubicación (mapa)** con un link que abre Google Maps en la casa de la persona.
-  Usa el servicio gratuito de OpenStreetMap (Nominatim), que admite un uso moderado (máximo una consulta por segundo). Para un formulario de registro alcanza de sobra; si algún día se usa masivamente habría que cambiar a un servicio pago.
-- **Dirección por partes:** tipo de vía (Calle, Carrera, Avenida, Diagonal...) + número + `#` + número + `-` + número, más un cuadro opcional para apto, torre o conjunto. Así nadie tiene que buscar el `#` o el `-` en el teclado y todas quedan escritas igual. Si la persona pega o autocompleta la dirección completa, se reparte sola.
-- **Vereda, finca o manzana:** el link "Escríbela a tu manera" cambia a un cuadro libre.
-- **Barrio** (obligatorio) y **Municipio** (opcional) van en cuadros propios y en columnas propias de la hoja. Para que el municipio aparezca ya escrito, ponlo en `MUNICIPIO` en `config.js`.
-- **Misma casa:** al tocar "Registrar a otra persona" aparece un botón para repetir la dirección anterior (útil para familias).
+Solo dos cuadros: **Dirección** y **Ciudad o municipio**.
 
-> Para las columnas nuevas (Barrio, Municipio, Ubicación) hay que pegar el `Codigo.gs` nuevo y publicar una **nueva versión** (ver la nota de arriba). Mientras tanto el barrio igual queda guardado dentro de la columna Dirección.
+- **Sugerencias del celular:** al tocar el cuadro, el iPhone o Android sugiere las direcciones que la persona tiene guardadas (su contacto, Autorrelleno). La ciudad también sugiere las principales de Colombia.
+- **📍 Estoy en mi casa: llenar con mi ubicación:** con el GPS llena la calle o carrera y la ciudad (el número de la casa solo si el mapa lo tiene) y guarda las coordenadas. En la hoja aparece la columna **Ubicación (mapa)** con un link a Google Maps. Usa el servicio gratuito de OpenStreetMap (Nominatim), que admite un uso moderado.
+- **Queda bien escrita:** "cra 7 no 12 45" se guarda como "Carrera 7 # 12-45".
+- **Misma casa:** al tocar "Registrar a otra persona" aparece un botón para repetir la dirección anterior.
+
+> Las direcciones sugeridas "estilo Google Maps" mientras se escribe requieren una clave de Google Places con tarjeta de crédito (tiene cupo gratis mensual). No está activado.
+>
+> Para las columnas nuevas (Ciudad y Ubicación) hay que pegar el `Codigo.gs` nuevo y publicar una **nueva versión**.
 
 ## Sobre el autocompletado con la cédula
 
