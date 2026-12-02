@@ -1,4 +1,4 @@
-# Registro de votantes
+# Registro votaciones
 
 Formulario web (pensado para celular) donde las personas registran sus datos.
 Cada registro llega a una Google Sheet que tú administras y compartes con los correos que elijas.
@@ -9,6 +9,31 @@ Cada registro llega a una Google Sheet que tú administras y compartes con los c
 
 Si una cédula ya está registrada, se actualiza esa fila en lugar de duplicarla.
 
+## Dónde quedan los registros
+
+Cada registro llega a la hoja de cálculo de Google **Registro votaciones** (antes se llamaba
+"Registro votantes"; el script le cambia el nombre solo con el primer registro después de publicar la nueva versión),
+en el Google Drive de la cuenta que creó el Apps Script, pestaña **Registros**. Una fila por persona:
+
+![Ejemplo de cómo se ve la hoja con registros (datos inventados)](hoja-ejemplo.png)
+
+- **A–L** las llena el formulario. **M (Estado de seguimiento)** y **N (Notas)** quedan libres para el equipo.
+- **O** trae el link "📲 Consultar" cuando la persona no puso puesto de votación.
+- **P–R** (Barrio, Municipio, Ubicación mapa) aparecen cuando se publica la versión con dirección por partes.
+
+Para encontrarla: en Google Drive busca "Registro votaciones", o en Apps Script ejecuta `prepararHoja`
+y abre el link que sale en el Registro de ejecución. Se puede descargar como Excel con
+**Archivo → Descargar → Microsoft Excel (.xlsx)**.
+
+## Que no salga el nombre ni el correo del dueño
+
+- Las personas solo ven el formulario. El Apps Script corre por detrás, así que no ven tu correo ni la hoja.
+- La hoja solo la ven los correos con los que la compartes.
+- Pestaña del navegador y vista previa del link en WhatsApp dicen "Registro votaciones" (`NOMBRE_APP` en `config.js`).
+- Lo único que muestra el usuario de GitHub es la dirección `…github.io`. Para quitarlo hay que pasar el repositorio
+  a una organización gratuita de GitHub (por ejemplo `registro-votaciones.github.io/...`) o usar un dominio propio.
+- Cambia `RESPONSABLE` y `CONTACTO` en `config.js`: pueden ser el nombre de la campaña y un WhatsApp de la campaña.
+
 ## Paso a paso para conectar Google (unos 10 minutos, una sola vez, sirve desde iPhone)
 
 1. **Copia el código.** Abre https://raw.githubusercontent.com/SantiagoAndres1702/Registro-votantes/main/apps-script/Codigo.gs, toca y mantén sobre el texto → **Seleccionar todo** → **Copiar**.
@@ -17,7 +42,7 @@ Si una cédula ya está registrada, se actualiza esa fila en lugar de duplicarla
 4. **Crea la hoja.** Arriba, en la lista de funciones, elige **prepararHoja** y toca **Ejecutar**. Google pide permisos:
    *Revisar permisos → tu cuenta → "Configuración avanzada" → "Ir a ... (no seguro)" → Permitir.*
    (Sale "no seguro" solo porque el script es tuyo y Google no lo ha verificado.)
-   Abajo, en el **Registro de ejecución**, aparece "LISTO" con el link de tu hoja **Registro votantes**, que también queda en tu Google Drive.
+   Abajo, en el **Registro de ejecución**, aparece "LISTO" con el link de tu hoja **Registro votaciones**, que también queda en tu Google Drive.
 5. **Publica.** Botón azul **Implementar → Nueva implementación** → engranaje ⚙️ → **Aplicación web**.
    - Ejecutar como: **Yo**
    - Quién tiene acceso: **Cualquier usuario**

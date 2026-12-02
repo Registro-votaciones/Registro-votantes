@@ -1,12 +1,12 @@
 /**
  * Backend del formulario de registro.
  * Funciona como proyecto independiente en script.google.com (sirve desde el celular):
- * al ejecutar prepararHoja() se crea la hoja "Registro votantes" en tu Google Drive.
+ * al ejecutar prepararHoja() se crea la hoja "Registro votaciones" en tu Google Drive.
  * También funciona pegado dentro de una hoja (Extensiones > Apps Script).
  * Guarda cada registro en la pestaña "Registros". Si la cédula ya existe,
  * actualiza esa fila en lugar de duplicarla.
  */
-var NOMBRE_ARCHIVO = 'Registro votantes';
+var NOMBRE_ARCHIVO = 'Registro votaciones';
 // Opcional: si quieres usar una hoja que ya existe, pega aquí su ID
 // (el texto largo entre /d/ y /edit en su link). Si lo dejas vacío, se crea una nueva.
 var ID_HOJA = '';
@@ -81,7 +81,12 @@ function obtenerLibro() {
   var props = PropertiesService.getScriptProperties();
   var id = props.getProperty('ID_HOJA');
   if (id) {
-    try { return SpreadsheetApp.openById(id); } catch (e) { /* se borró: se crea otra */ }
+    try {
+      var hojaCreada = SpreadsheetApp.openById(id);
+      // La hoja que creó el script toma el nombre nuevo (antes se llamaba "Registro votantes")
+      if (hojaCreada.getName() !== NOMBRE_ARCHIVO) hojaCreada.rename(NOMBRE_ARCHIVO);
+      return hojaCreada;
+    } catch (e) { /* se borró: se crea otra */ }
   }
   var libro = SpreadsheetApp.create(NOMBRE_ARCHIVO);
   props.setProperty('ID_HOJA', libro.getId());

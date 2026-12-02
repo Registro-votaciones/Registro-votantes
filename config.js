@@ -6,6 +6,9 @@ window.APP_CONFIG = {
   // Mientras esté vacía, el formulario funciona en "modo prueba" y no guarda nada.
   SCRIPT_URL: "https://script.google.com/macros/s/AKfycby2HIPCDEO91pblFBVIRqV3isKiPSS24JGTcx14ckaQV6ApjknAlszTQBdZLotfJ42o/exec",
 
+  // Nombre de la app: pestaña del navegador, vista previa en WhatsApp y nombre de la hoja.
+  NOMBRE_APP: "Registro votaciones",
+
   // Textos que ve la persona al abrir el link
   TITULO: "Únete y registra tus datos",
   SUBTITULO: "Te toma menos de un minuto. Así te mantenemos informado hasta el día de la votación.",
