@@ -41,6 +41,15 @@ La consulta de puesto de votación de la Registraduría tiene captcha y no exist
 así que no se puede llenar el puesto automáticamente de forma confiable ni legal.
 El formulario trae un botón que copia la cédula y abre la consulta oficial para que la persona lo vea en segundos.
 
+## Lectura de la cédula
+
+`escaner.js` lee el código de barras (PDF417) del respaldo de la cédula amarilla, todo dentro del celular.
+
+- Ubica el código solo, **mide cuánto está torcido** y lo endereza antes de leerlo.
+- Prueba varios ajustes: ampliar, enfoque, enfoque fuerte (fotos desenfocadas), contraste (poca luz) y quitar grano (fotos de noche).
+- Cámara en vivo: botón de **linterna** donde el celular lo permite (Android) y, cada ~6 s, analiza a fondo un cuadro a resolución completa.
+- "o sube una foto" deja elegir de la galería (también en iPhone). "Mejor tomar foto" abre la cámara directo.
+
 ## Tratamiento de datos
 
 El formulario incluye la casilla obligatoria de autorización (Ley 1581 de 2012).

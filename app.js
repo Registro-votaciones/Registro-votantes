@@ -110,9 +110,12 @@
       errorScan(e);
     });
   });
-  $("tomarFoto").addEventListener("click", pedirFoto);
-  $("foto").addEventListener("change", function () {
-    var file = $("foto").files && $("foto").files[0];
+  // "Sube una foto": sin capture, para que el iPhone deje elegir de la galería o tomarla
+  $("tomarFoto").addEventListener("click", function () { $("galeria").value = ""; $("galeria").click(); });
+  $("foto").addEventListener("change", function () { leerFoto($("foto")); });
+  $("galeria").addEventListener("change", function () { leerFoto($("galeria")); });
+  function leerFoto(input) {
+    var file = input.files && input.files[0];
     if (!file || !window.Escaner) return;
     var b = $("escanear");
     b.disabled = true; b.textContent = "Leyendo la cédula...";
@@ -124,7 +127,7 @@
     }).catch(errorScan).then(function () {
       b.disabled = false; b.textContent = "📷 Escanear mi cédula";
     });
-  });
+  }
 
   // ---------- Validación ----------
   function parseFecha() {
