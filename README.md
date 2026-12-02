@@ -41,10 +41,10 @@ WhatsApp no le entrega el número de la persona a las páginas web, así que hay
 
 - **Teclado del celular:** el campo Celular está marcado como teléfono, así que el iPhone y Android sugieren el número propio de la persona encima del teclado; con un toque queda escrito.
 - **Link personalizado:** si el link lleva `?cel=` con el número, el formulario lo trae escrito:
-  `https://SantiagoAndres1702.github.io/Registro-votantes/?cel=3001234567&ref=Carlos`
+  `https://registro-votaciones.github.io/Registro-votantes/?cel=3001234567&ref=Carlos`
 
 Para no armar esos links a mano, abre
-`https://SantiagoAndres1702.github.io/Registro-votantes/enlaces.html`,
+`https://registro-votaciones.github.io/Registro-votantes/enlaces.html`,
 trae los contactos del líder o pega los celulares (uno por línea, con el nombre antes si quieres) y toca **Enviar** en cada uno:
 se abre WhatsApp con el chat de esa persona y el mensaje con su link ya escrito.
 
@@ -55,6 +55,19 @@ Para traer los contactos (se leen en el mismo celular, no se suben a ningún lad
 - **Google Contacts / Excel:** exporta en .vcf o .csv y usa **Importar archivo**.
 
 Solo se toman celulares colombianos (10 números que empiezan por 3; quita +57 y espacios) y no se repiten números.
+
+## Dirección fácil
+
+Solo dos cuadros: **Dirección** y **Ciudad o municipio**.
+
+- **Sugerencias del celular:** al tocar el cuadro, el iPhone o Android sugiere las direcciones que la persona tiene guardadas (su contacto, Autorrelleno). La ciudad también sugiere las principales de Colombia.
+- **📍 Estoy en mi casa: llenar con mi ubicación:** con el GPS llena la calle o carrera y la ciudad (el número de la casa solo si el mapa lo tiene) y guarda las coordenadas. En la hoja aparece la columna **Ubicación (mapa)** con un link a Google Maps. Usa el servicio gratuito de OpenStreetMap (Nominatim), que admite un uso moderado.
+- **Queda bien escrita:** "cra 7 no 12 45" se guarda como "Carrera 7 # 12-45".
+- **Misma casa:** al tocar "Registrar a otra persona" aparece un botón para repetir la dirección anterior.
+
+> Las direcciones sugeridas "estilo Google Maps" mientras se escribe requieren una clave de Google Places con tarjeta de crédito (tiene cupo gratis mensual). No está activado.
+>
+> Para las columnas nuevas (Ciudad y Ubicación) hay que pegar el `Codigo.gs` nuevo y publicar una **nueva versión**.
 
 ## Sobre el autocompletado con la cédula
 

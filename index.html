@@ -76,6 +76,8 @@
   .msg.bad { background: rgba(185,28,28,.12); color: var(--error); }
   .done { text-align: center; background: var(--card); border-radius: 16px; padding: 32px 16px; display: none; }
   .done h2 { margin-top: 0; }
+  .ubic-hint { margin-top: 6px; }
+  #mismaDir { text-align: left; }
   .demo { background: #fef3c7; color: #92400e; border-radius: 10px; padding: 8px 12px; font-size: .88rem; margin-bottom: 14px; display: none; }
 </style>
 </head>
@@ -134,9 +136,19 @@
     </div>
 
     <div class="field" data-f="direccion">
-      <label for="direccion">Dirección <span class="hint">(y barrio)</span></label>
-      <input id="direccion" name="direccion" autocomplete="street-address" placeholder="Calle 10 # 20-30, barrio Centro" required>
+      <label for="direccion">Dirección</label>
+      <input id="direccion" name="direccion" autocomplete="street-address" placeholder="Ej: Calle 10 # 20-30, apto 201" required>
+      <div class="hint ubic-hint" id="dirHint">Al tocar el cuadro, el celular te sugiere las direcciones que tiene guardadas.</div>
+      <button type="button" class="btn btn-sec" id="ubicar">📍 Estoy en mi casa: llenar con mi ubicación</button>
+      <button type="button" class="btn btn-sec" id="mismaDir" hidden></button>
       <div class="err">Escribe tu dirección.</div>
+    </div>
+
+    <div class="field" data-f="ciudad">
+      <label for="ciudad">Ciudad o municipio</label>
+      <input id="ciudad" name="ciudad" autocomplete="address-level2" autocapitalize="words" placeholder="Ej: Neiva" list="ciudades" required>
+      <datalist id="ciudades"></datalist>
+      <div class="err">Escribe tu ciudad o municipio.</div>
     </div>
 
     <div class="field" data-f="puesto">
@@ -197,6 +209,7 @@
 
 <script src="config.js"></script>
 <script src="escaner.js"></script>
+<script src="direccion.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
