@@ -34,6 +34,28 @@ y abre el link que sale en el Registro de ejecución. Se puede descargar como Ex
   a una organización gratuita de GitHub (por ejemplo `registro-votaciones.github.io/...`) o usar un dominio propio.
 - Cambia `RESPONSABLE` y `CONTACTO` en `config.js`: pueden ser el nombre de la campaña y un WhatsApp de la campaña.
 
+## Actualización automática del Apps Script
+
+Cuando cambia `apps-script/` en `main`, GitHub sube el código y publica una nueva versión en la
+**misma** implementación (la URL `/exec` no cambia). Ya no hay que copiar y pegar el código.
+Para eso hay que conectar Google con GitHub **una sola vez** (necesita un computador, unos 10 minutos):
+
+1. **Activa la API de Apps Script:** entra a https://script.google.com/home/usersettings y pon
+   **API de Google Apps Script** en **Activado**.
+2. **Copia el ID del script:** abre tu proyecto en script.google.com → **Configuración del proyecto** (engranaje ⚙️)
+   → copia el **ID de secuencia de comandos**.
+3. **Inicia sesión con clasp:** en el computador instala Node.js (https://nodejs.org), abre la Terminal y escribe
+   `npx @google/clasp@2.4.2 login`. Se abre el navegador: entra con la misma cuenta de Google y toca **Permitir**.
+   Eso crea el archivo `.clasprc.json` en tu carpeta de usuario. Ábrelo con el Bloc de notas
+   (en Mac: `cat ~/.clasprc.json` en la Terminal) y copia todo el texto.
+4. **Guarda los dos secretos en GitHub:** en el repositorio → **Settings → Secrets and variables → Actions →
+   New repository secret**:
+   - `SCRIPT_ID` con el ID del paso 2.
+   - `CLASPRC_JSON` con el texto del paso 3.
+5. **Pruébalo:** **Actions → Publicar Apps Script → Run workflow**. Si sale en verde, quedó conectado.
+
+> `.clasprc.json` es como una llave de tu cuenta de Google: solo pégalo en el secreto de GitHub, no lo compartas.
+
 ## Paso a paso para conectar Google (unos 10 minutos, una sola vez, sirve desde iPhone)
 
 1. **Copia el código.** Abre https://raw.githubusercontent.com/SantiagoAndres1702/Registro-votantes/main/apps-script/Codigo.gs, toca y mantén sobre el texto → **Seleccionar todo** → **Copiar**.

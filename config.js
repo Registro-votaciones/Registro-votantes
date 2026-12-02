@@ -17,9 +17,9 @@ window.APP_CONFIG = {
   GRACIAS: "¡Gracias por tu apoyo! Tu colaboración hace la diferencia.",
   GRACIAS_FINAL: "Gracias por sumarte y por tu compromiso. Contamos contigo el día de la votación.",
 
-  // Tratamiento de datos (Ley 1581 de 2012). Cambia estos datos por los reales.
-  RESPONSABLE: "[Nombre del responsable]",
-  CONTACTO: "[WhatsApp o correo de contacto]",
+  // Tratamiento de datos (Ley 1581 de 2012): nombre de la campaña y contacto.
+  RESPONSABLE: "Votantes",
+  CONTACTO: "el WhatsApp 321 425 3324",
 
   // Enlace oficial de la Registraduría para consultar el puesto de votación.
   // La Registraduría solo la habilita en temporada electoral (en nov-2026

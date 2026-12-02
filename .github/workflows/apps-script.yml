@@ -1,0 +1,52 @@
+# Publica apps-script/ en Google Apps Script cada vez que cambia en main.
+# Actualiza la MISMA implementación, así la URL /exec de config.js no cambia.
+# Necesita dos secretos del repositorio (ver README, "Actualización automática"):
+#   CLASPRC_JSON  contenido del archivo .clasprc.json que crea "clasp login"
+#   SCRIPT_ID     ID de secuencia de comandos (Apps Script > Configuración del proyecto)
+name: Publicar Apps Script
+
+on:
+  push:
+    branches: [main]
+    paths: ["apps-script/**", ".github/workflows/apps-script.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: apps-script
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+      SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+      # Es la parte de la URL /exec entre /s/ y /exec (está en config.js)
+      DEPLOYMENT_ID: AKfycby2HIPCDEO91pblFBVIRqV3isKiPSS24JGTcx14ckaQV6ApjknAlszTQBdZLotfJ42o
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Revisar que Google esté conectado
+        id: listo
+        run: |
+          if [ -z "$CLASPRC_JSON" ] || [ -z "$SCRIPT_ID" ]; then
+            echo "::warning::Faltan los secretos CLASPRC_JSON y SCRIPT_ID. Mira el README, sección 'Actualización automática'."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.listo.outputs.ok == 'true'
+        with:
+          node-version: 20
+
+      - name: Subir código y actualizar la implementación
+        if: steps.listo.outputs.ok == 'true'
+        working-directory: apps-script
+        run: |
+          npm install -g @google/clasp@2.4.2
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > .clasp.json
+          clasp push --force
+          clasp deploy --deploymentId "$DEPLOYMENT_ID" --description "GitHub ${GITHUB_SHA::7}"
