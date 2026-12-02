@@ -19,7 +19,7 @@ en el Google Drive de la cuenta que creó el Apps Script, pestaña **Registros**
 
 - **A–L** las llena el formulario. **M (Estado de seguimiento)** y **N (Notas)** quedan libres para el equipo.
 - **O** trae el link "📲 Consultar" cuando la persona no puso puesto de votación.
-- **P–R** (Barrio, Municipio, Ubicación mapa) aparecen cuando se publica la versión con dirección por partes.
+- **P (Ciudad)** y **Q (Ubicación mapa)** aparecen cuando se publica la versión con dirección fácil.
 
 Para encontrarla: en Google Drive busca "Registro votaciones", o en Apps Script ejecuta `prepararHoja`
 y abre el link que sale en el Registro de ejecución. Se puede descargar como Excel con
@@ -30,24 +30,30 @@ y abre el link que sale en el Registro de ejecución. Se puede descargar como Ex
 - Las personas solo ven el formulario. El Apps Script corre por detrás, así que no ven tu correo ni la hoja.
 - La hoja solo la ven los correos con los que la compartes.
 - Pestaña del navegador y vista previa del link en WhatsApp dicen "Registro votaciones" (`NOMBRE_APP` en `config.js`).
-- Lo único que muestra el usuario de GitHub es la dirección `…github.io`. Para quitarlo hay que pasar el repositorio
-  a una organización gratuita de GitHub (por ejemplo `registro-votaciones.github.io/...`) o usar un dominio propio.
+- La dirección es `registro-votaciones.github.io/...` porque el repositorio está en la organización
+  **Registro-votaciones**, así que no aparece tu usuario de GitHub.
 - Cambia `RESPONSABLE` y `CONTACTO` en `config.js`: pueden ser el nombre de la campaña y un WhatsApp de la campaña.
 
 ## Actualización automática del Apps Script
 
 Cuando cambia `apps-script/` en `main`, GitHub sube el código y publica una nueva versión en la
 **misma** implementación (la URL `/exec` no cambia). Ya no hay que copiar y pegar el código.
-Para eso hay que conectar Google con GitHub **una sola vez** (necesita un computador, unos 10 minutos):
+Para eso hay que conectar Google con GitHub **una sola vez** (unos 10 minutos; sirve desde el iPhone):
 
 1. **Activa la API de Apps Script:** entra a https://script.google.com/home/usersettings y pon
    **API de Google Apps Script** en **Activado**.
 2. **Copia el ID del script:** abre tu proyecto en script.google.com → **Configuración del proyecto** (engranaje ⚙️)
    → copia el **ID de secuencia de comandos**.
-3. **Inicia sesión con clasp:** en el computador instala Node.js (https://nodejs.org), abre la Terminal y escribe
-   `npx @google/clasp@2.4.2 login`. Se abre el navegador: entra con la misma cuenta de Google y toca **Permitir**.
-   Eso crea el archivo `.clasprc.json` en tu carpeta de usuario. Ábrelo con el Bloc de notas
-   (en Mac: `cat ~/.clasprc.json` en la Terminal) y copia todo el texto.
+3. **Inicia sesión con clasp.** Sin computador, usa un Codespace (un computador en la nube de GitHub que abre en Safari):
+   - Abre https://github.com/codespaces/templates → **Blank** → **Use this template** y espera a que salga la terminal.
+   - Escribe `npx @google/clasp@2.4.2 login` (Enter a lo que pregunte) y toca el enlace largo que aparece.
+   - Entra con la misma cuenta de Google y toca **Permitir**. Safari dirá "no se puede conectar": es normal.
+     Copia la dirección completa de esa página (empieza con `http://localhost`).
+   - En el Codespace abre otra terminal (**+**) y escribe `curl "` + la dirección pegada + `"`. La primera terminal confirma el inicio de sesión.
+   - Escribe `code ~/.clasprc.json`, toca dentro del archivo → **Seleccionar todo** → **Copiar**.
+   - Al terminar el paso 4, borra el Codespace en https://github.com/codespaces.
+
+   Con computador: instala Node.js, corre el mismo `npx @google/clasp@2.4.2 login` y copia el archivo `~/.clasprc.json`.
 4. **Guarda los dos secretos en GitHub:** en el repositorio → **Settings → Secrets and variables → Actions →
    New repository secret**:
    - `SCRIPT_ID` con el ID del paso 2.
