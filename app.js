@@ -15,7 +15,7 @@
   $("politica").textContent =
     "Responsable: " + (C.RESPONSABLE || "el organizador") + ". " +
     "En cumplimiento de la Ley 1581 de 2012 y el Decreto 1377 de 2013, tus datos (nombre, cédula, " +
-    "cumpleaños, celular, dirección, puesto de votación y gustos musicales) se usarán únicamente para " +
+    "cumpleaños, celular, dirección, barrio, ubicación si la compartes, puesto de votación y gustos musicales) se usarán únicamente para " +
     "contactarte, informarte sobre actividades y hacer acompañamiento hasta el día de las elecciones. " +
     "No se venderán ni se compartirán con terceros. Como titular puedes conocer, actualizar, rectificar " +
     "o pedir que se borren tus datos, y revocar esta autorización en cualquier momento escribiendo a " +
@@ -52,6 +52,9 @@
     $("generoOtro").hidden = !otro;
     if (otro) $("generoOtro").focus();
   });
+
+  // ---------- Dirección (ubicación + partes) ----------
+  if (window.Direccion) window.Direccion.init();
 
   // ---------- Consultar puesto de votación ----------
   function copiarCedula() {
@@ -144,6 +147,7 @@
     telefono: function () { return /^3\d{9}$/.test(digits($("telefono").value)); },
     cumpleanos: function () { return !!parseFecha(); },
     direccion: function () { return $("direccion").value.trim().length >= 5; },
+    barrio: function () { return $("barrio").value.trim().length >= 2; },
     genero: function () { return !!$("genero").value; }
   };
 
@@ -157,7 +161,7 @@
     });
     if (primero) {
       primero.scrollIntoView({ behavior: "smooth", block: "center" });
-      var inp = primero.querySelector("input,select");
+      var inp = primero.querySelector("input:not([type=hidden]):not([hidden]),select");
       if (inp) inp.focus({ preventScroll: true });
     }
     return !primero;
@@ -193,12 +197,18 @@
     var genero = $("genero").value === "Otro" && $("generoOtro").value.trim()
       ? "Otro: " + $("generoOtro").value.trim() : $("genero").value;
 
+    var dir = window.Direccion ? window.Direccion.datos() : {};
     var data = {
       cedula: $("cedula").value,
       nombre: titleCase($("nombre").value),
       telefono: digits($("telefono").value),
       cumpleanos: parseFecha(),
-      direccion: $("direccion").value.trim(),
+      // El barrio también va pegado a la dirección: así se lee completa en la hoja
+      direccion: $("direccion").value.trim() + (dir.barrio ? ", barrio " + titleCase(dir.barrio) : ""),
+      barrio: titleCase(dir.barrio || ""),
+      municipio: titleCase(dir.municipio || ""),
+      lat: dir.lat || "",
+      lng: dir.lng || "",
       puesto: $("puesto").value.trim() || "Por consultar",
       mesa: $("mesa").value,
       genero: genero,
@@ -238,7 +248,9 @@
   });
 
   $("otro").addEventListener("click", function () {
+    if (window.Direccion) window.Direccion.guardar();
     form.reset();
+    if (window.Direccion) window.Direccion.reiniciar();
     $("generoOtro").hidden = true;
     $("scanHint").innerHTML = TXT_SCAN;
     $("puestoHint").hidden = true;

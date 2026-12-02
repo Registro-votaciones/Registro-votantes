@@ -76,6 +76,15 @@
   .msg.bad { background: rgba(185,28,28,.12); color: var(--error); }
   .done { text-align: center; background: var(--card); border-radius: 16px; padding: 32px 16px; display: none; }
   .done h2 { margin-top: 0; }
+  .dir { display: flex; gap: 6px; align-items: center; margin-top: 10px; }
+  .dir select { flex: 0 0 7.2em; padding: 12px 6px; }
+  .dir input { flex: 1; min-width: 0; text-align: center; padding: 12px 4px; }
+  .dir .sep { font-weight: 700; color: var(--muted); }
+  .btn-ubic { margin-top: 0; }
+  .ubic-hint { margin-top: 6px; }
+  #mismaDir { text-align: left; }
+  .osm { font-size: .75rem; color: var(--muted); margin: -8px 0 14px; }
+  .osm a { color: var(--muted); }
   .demo { background: #fef3c7; color: #92400e; border-radius: 10px; padding: 8px 12px; font-size: .88rem; margin-bottom: 14px; display: none; }
 </style>
 </head>
@@ -133,10 +142,41 @@
     </div>
 
     <div class="field" data-f="direccion">
-      <label for="direccion">Dirección <span class="hint">(y barrio)</span></label>
-      <input id="direccion" name="direccion" autocomplete="street-address" placeholder="Calle 10 # 20-30, barrio Centro" required>
-      <div class="err">Escribe tu dirección.</div>
+      <label for="dirVia">Dirección de tu casa</label>
+      <button type="button" class="btn btn-sec btn-ubic" id="ubicar">📍 Estoy en mi casa: usar mi ubicación</button>
+      <div class="hint ubic-hint" id="ubicHint" hidden></div>
+      <button type="button" class="btn btn-sec" id="mismaDir" hidden></button>
+      <div class="dir" id="dirArmada">
+        <select id="dirTipo" aria-label="Tipo de vía">
+          <option>Calle</option><option>Carrera</option><option>Avenida</option>
+          <option>Avenida Calle</option><option>Avenida Carrera</option><option>Diagonal</option>
+          <option>Transversal</option><option>Circular</option><option>Autopista</option>
+        </select>
+        <input id="dirVia" name="address-line1" autocomplete="address-line1" autocapitalize="characters" placeholder="10A" aria-label="Número de la calle o carrera">
+        <span class="sep">#</span>
+        <input id="dirPlaca1" autocapitalize="characters" placeholder="20" aria-label="Número después del #" maxlength="8">
+        <span class="sep">-</span>
+        <input id="dirPlaca2" inputmode="numeric" placeholder="30" aria-label="Número después del guion" maxlength="5">
+      </div>
+      <input id="dirComp" name="address-line2" autocomplete="address-line2" placeholder="Apto, torre, casa o conjunto (opcional)" style="margin-top:8px">
+      <input id="dirLibre" autocomplete="street-address" placeholder="Ej: Vereda La Esperanza, finca El Roble" hidden>
+      <button type="button" class="linkbtn" id="dirModo">¿Vereda, finca, manzana u otra forma? Escríbela a tu manera</button>
+      <input id="direccion" type="hidden">
+      <div class="err">Escribe tu dirección (por ejemplo Calle 10 # 20-30).</div>
     </div>
+
+    <div class="row">
+      <div class="field" data-f="barrio">
+        <label for="barrio">Barrio <span class="hint">(o vereda)</span></label>
+        <input id="barrio" name="barrio" autocapitalize="words" placeholder="Ej: Centro" required>
+        <div class="err">Escribe tu barrio.</div>
+      </div>
+      <div class="field" data-f="municipio">
+        <label for="municipio">Municipio</label>
+        <input id="municipio" name="municipio" autocomplete="address-level2" autocapitalize="words" placeholder="Ej: Neiva">
+      </div>
+    </div>
+    <p class="osm" id="osm">La dirección por ubicación usa datos de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>.</p>
 
     <div class="field" data-f="puesto">
       <label for="puesto">Puesto de votación <span class="hint">(si no lo sabes, consúltalo abajo o déjalo vacío)</span></label>
@@ -196,6 +236,7 @@
 
 <script src="config.js"></script>
 <script src="escaner.js"></script>
+<script src="direccion.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -35,6 +35,17 @@ Para saber quién trajo a cada persona, agrega `?ref=` y el nombre del líder:
 `https://SantiagoAndres1702.github.io/Registro-votantes/?ref=Carlos`
 Ese nombre queda guardado en la columna **Referido por**.
 
+## Dirección fácil
+
+- **📍 Estoy en mi casa: usar mi ubicación.** El celular pide permiso, y con el GPS se llenan solos la calle o carrera, el número (cuando el mapa lo tiene), el barrio y el municipio. Además guarda las coordenadas: en la hoja aparece la columna **Ubicación (mapa)** con un link que abre Google Maps en la casa de la persona.
+  Usa el servicio gratuito de OpenStreetMap (Nominatim), que admite un uso moderado (máximo una consulta por segundo). Para un formulario de registro alcanza de sobra; si algún día se usa masivamente habría que cambiar a un servicio pago.
+- **Dirección por partes:** tipo de vía (Calle, Carrera, Avenida, Diagonal...) + número + `#` + número + `-` + número, más un cuadro opcional para apto, torre o conjunto. Así nadie tiene que buscar el `#` o el `-` en el teclado y todas quedan escritas igual. Si la persona pega o autocompleta la dirección completa, se reparte sola.
+- **Vereda, finca o manzana:** el link "Escríbela a tu manera" cambia a un cuadro libre.
+- **Barrio** (obligatorio) y **Municipio** (opcional) van en cuadros propios y en columnas propias de la hoja. Para que el municipio aparezca ya escrito, ponlo en `MUNICIPIO` en `config.js`.
+- **Misma casa:** al tocar "Registrar a otra persona" aparece un botón para repetir la dirección anterior (útil para familias).
+
+> Para las columnas nuevas (Barrio, Municipio, Ubicación) hay que pegar el `Codigo.gs` nuevo y publicar una **nueva versión** (ver la nota de arriba). Mientras tanto el barrio igual queda guardado dentro de la columna Dirección.
+
 ## Sobre el autocompletado con la cédula
 
 La consulta de puesto de votación de la Registraduría tiene captcha y no existe una API pública,
