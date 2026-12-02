@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enviar links por WhatsApp</title>
+<meta name="robots" content="noindex">
+<style>
+  :root {
+    --bg: #f3f5f9; --card: #ffffff; --text: #111827; --muted: #6b7280;
+    --border: #d1d5db; --primary: #1d4ed8; --wa: #15803d; --soft: #eef2ff; --error: #b91c1c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1020; --card: #141b2d; --text: #f3f4f6; --muted: #9ca3af;
+      --border: #374151; --primary: #3b82f6; --wa: #22c55e; --soft: #1e293b; --error: #f87171;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 1.4rem; margin: 8px 0 4px; }
+  p.sub { color: var(--muted); margin: 0 0 16px; }
+  .card { background: var(--card); border-radius: 16px; padding: 18px 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 16px; }
+  label { display: block; font-weight: 600; margin: 0 0 6px; }
+  .hint { font-weight: 400; color: var(--muted); font-size: .88rem; }
+  input, textarea { width: 100%; font: inherit; font-size: 1.05rem; padding: 12px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--card); color: var(--text); margin-bottom: 14px; }
+  textarea { min-height: 120px; resize: vertical; }
+  .row { display: flex; gap: 8px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); }
+  .count + .row { border-top: 0; }
+  .who { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .who small { display: block; color: var(--muted); }
+  a.btn, button { border: 0; border-radius: 10px; padding: 10px 12px; font: inherit; font-weight: 600;
+    text-decoration: none; cursor: pointer; white-space: nowrap; }
+  a.btn { background: var(--wa); color: #fff; }
+  a.btn.sent { opacity: .5; }
+  button { background: var(--soft); color: var(--text); }
+  .bad { color: var(--error); font-size: .9rem; }
+  .empty { color: var(--muted); }
+  .imp { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  p.hint { margin: 0 0 14px; }
+  .count { color: var(--muted); font-size: .9rem; margin: 0 0 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Enviar el formulario por WhatsApp</h1>
+  <p class="sub">Trae tus contactos o escribe los celulares, y toca <b>Enviar</b> en cada uno. A cada persona le llega su propio link y, al abrirlo, su número ya aparece escrito en el formulario.</p>
+
+  <div class="card">
+    <label>Traer contactos <span class="hint">(se quedan en tu celular; no se suben a ningún lado)</span></label>
+    <div class="imp">
+      <button type="button" id="elegir" hidden>📇 Elegir contactos</button>
+      <button type="button" id="importar">📂 Importar archivo (.vcf o .csv)</button>
+      <input type="file" id="archivo" accept=".vcf,.vcard,.csv,.txt,text/vcard,text/x-vcard,text/csv" hidden>
+    </div>
+    <p class="hint" id="impHint">En iPhone: abre <b>Contactos</b> → <b>Listas</b> (arriba a la izquierda) → mantén presionado <b>Todos los contactos</b> (o una lista tuya) → <b>Exportar</b> → <b>Guardar en Archivos</b>. Después toca <b>Importar archivo</b> aquí y elige ese archivo. Para un solo contacto: ábrelo → <b>Compartir contacto</b> → <b>Guardar en Archivos</b>.</p>
+
+    <label for="lista">Celulares <span class="hint">(uno por línea; puedes poner el nombre antes: <i>Ana 300 123 4567</i>)</span></label>
+    <textarea id="lista" placeholder="Ana 3001234567&#10;3109876543"></textarea>
+
+    <label for="ref">Quién invita <span class="hint">(opcional, queda en "Referido por")</span></label>
+    <input id="ref" maxlength="60" placeholder="Carlos">
+
+    <label for="msg">Mensaje <span class="hint">(el link se agrega al final)</span></label>
+    <textarea id="msg" style="min-height:90px">Hola{nombre}, te invito a registrarte. Te toma menos de un minuto:</textarea>
+  </div>
+
+  <div class="card" id="salida"><p class="empty">Aquí aparecerán los botones para enviar.</p></div>
+</main>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var BASE = new URL("./", location.href).href;   // el formulario está en la misma carpeta
+  function guardar(k, v) { try { localStorage.setItem("enlaces." + k, v); } catch (e) {} }
+  function leer(k) { try { return localStorage.getItem("enlaces." + k); } catch (e) { return null; } }
+
+  ["ref", "msg"].forEach(function (k) {
+    var v = leer(k); if (v !== null) $(k).value = v;
+    $(k).addEventListener("input", function () { guardar(k, $(k).value); pintar(); });
+  });
+  $("lista").addEventListener("input", pintar);
+
+  // ---------- Traer contactos ----------
+  function normalizar(tel) {
+    var d = String(tel || "").replace(/\D/g, "");
+    if (d.indexOf("0057") === 0) d = d.slice(4);
+    if (d.indexOf("57") === 0 && d.length === 12) d = d.slice(2);
+    return /^3\d{9}$/.test(d) ? d : "";
+  }
+  function limpiarNombre(n) { return String(n || "").replace(/[\d+]/g, "").replace(/\s+/g, " ").trim().slice(0, 60); }
+
+  // Agrega [{nombre, tels:[...]}] a la lista, sin repetir números.
+  function agregar(contactos) {
+    var ya = {};
+    ($("lista").value.match(/\d[\d\s().-]{8,}\d/g) || []).forEach(function (t) { var c = normalizar(t); if (c) ya[c] = 1; });
+    var nuevas = [], omitidos = 0;
+    contactos.forEach(function (c) {
+      var cel = "";
+      (c.tels || []).some(function (t) { cel = normalizar(t); return cel; });
+      if (!cel) { omitidos++; return; }
+      if (ya[cel]) return;
+      ya[cel] = 1;
+      nuevas.push((limpiarNombre(c.nombre) + " " + cel).trim());
+    });
+    var actual = $("lista").value.replace(/\s+$/, "");
+    $("lista").value = (actual ? actual + "\n" : "") + nuevas.join("\n");
+    $("impHint").textContent = "Agregamos " + nuevas.length + " contacto" + (nuevas.length === 1 ? "" : "s") +
+      (omitidos ? ". Omitimos " + omitidos + " sin celular colombiano." : ".") +
+      " Revisa la lista y borra los que no quieras invitar.";
+    pintar();
+  }
+
+  // Android (Chrome): selector de contactos del sistema
+  if ("contacts" in navigator && "select" in navigator.contacts) {
+    $("elegir").hidden = false;
+    $("elegir").addEventListener("click", function () {
+      navigator.contacts.select(["name", "tel"], { multiple: true }).then(function (lista) {
+        agregar(lista.map(function (c) { return { nombre: (c.name || [])[0], tels: c.tel || [] }; }));
+      }).catch(function () {});
+    });
+  }
+
+  // Archivo .vcf (iPhone, Google Contacts) o .csv (Google Contacts, Excel)
+  function leerVcf(txt) {
+    txt = txt.replace(/\r?\n[ \t]/g, "");          // líneas partidas
+    return txt.split(/BEGIN:VCARD/i).slice(1).map(function (card) {
+      var nombre = "", n = "", tels = [];
+      card.split(/\r?\n/).forEach(function (l) {
+        var i = l.indexOf(":"); if (i < 0) return;
+        var k = l.slice(0, i).toUpperCase().replace(/^ITEM\d+\./, ""), v = l.slice(i + 1).trim();
+        if (/QUOTED-PRINTABLE/.test(k)) {
+          try { v = decodeURIComponent(v.replace(/=([0-9A-F]{2})/gi, "%$1")); } catch (e) {}
+        }
+        if (/^FN[;]?/.test(k) && k.split(";")[0] === "FN") nombre = v.replace(/\\,/g, ",");
+        else if (k.split(";")[0] === "N") n = v.split(";").slice(0, 2).reverse().join(" ").trim();
+        else if (k.split(";")[0] === "TEL") tels.push(v);
+      });
+      return { nombre: nombre || n, tels: tels };
+    });
+  }
+  function leerCsv(txt) {
+    var filas = txt.split(/\r?\n/).filter(Boolean).map(function (l) {
+      var out = [], cur = "", q = false;
+      for (var i = 0; i < l.length; i++) {
+        var ch = l[i];
+        if (ch === '"') { if (q && l[i + 1] === '"') { cur += '"'; i++; } else q = !q; }
+        else if ((ch === "," || ch === ";") && !q) { out.push(cur); cur = ""; }
+        else cur += ch;
+      }
+      out.push(cur); return out;
+    });
+    if (!filas.length) return [];
+    var cab = filas[0].map(function (h) { return h.toLowerCase(); });
+    var tieneCab = cab.some(function (h) { return /name|nombre|phone|tel|celular|móvil|movil/.test(h); });
+    var iNom = cab.findIndex(function (h) { return /^(name|nombre|full name|nombre completo)$/.test(h.trim()); });
+    var iPri = cab.findIndex(function (h) { return /first name|given name|primer nombre|^nombre$/.test(h); });
+    var iApe = cab.findIndex(function (h) { return /last name|family name|apellido/.test(h); });
+    return (tieneCab ? filas.slice(1) : filas).map(function (f) {
+      var tels = [], resto = [];
+      f.forEach(function (v, i) {
+        var esTel = (tieneCab && /phone|tel|celular|m[oó]vil/.test(cab[i])) || /^\s*\+?[\d\s().-]{10,}\s*$/.test(v);
+        if (esTel) v.split(/:::/).forEach(function (t) { tels.push(t); }); else if (v.trim()) resto.push(v.trim());
+      });
+      var nombre = iNom >= 0 ? f[iNom] : (iPri >= 0 ? ((f[iPri] || "") + " " + (iApe >= 0 ? f[iApe] || "" : "")) : resto[0]);
+      return { nombre: nombre, tels: tels };
+    });
+  }
+  $("importar").addEventListener("click", function () { $("archivo").value = ""; $("archivo").click(); });
+  $("archivo").addEventListener("change", function (e) {
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    f.text().then(function (txt) {
+      agregar(/BEGIN:VCARD/i.test(txt) ? leerVcf(txt) : leerCsv(txt));
+    });
+  });
+
+  function linkFormulario(cel) {
+    var u = BASE + "?cel=" + cel;
+    var ref = $("ref").value.trim();
+    if (ref) u += "&ref=" + encodeURIComponent(ref);
+    return u;
+  }
+
+  function pintar() {
+    var out = $("salida"); out.innerHTML = "";
+    var lineas = $("lista").value.split(/\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+    if (!lineas.length) { out.innerHTML = '<p class="empty">Aquí aparecerán los botones para enviar.</p>'; return; }
+    var c = document.createElement("p"); c.className = "count";
+    c.textContent = lineas.length + " persona" + (lineas.length === 1 ? "" : "s"); out.appendChild(c);
+    lineas.forEach(function (l) {
+      var m = l.match(/(\+?[\d][\d\s().-]{6,}\d)/);
+      var cel = m ? m[1].replace(/\D/g, "") : "";
+      if (cel.indexOf("57") === 0 && cel.length === 12) cel = cel.slice(2);
+      var nombre = (m ? l.replace(m[1], "") : l).replace(/[,;:\-]+/g, " ").trim();
+      var row = document.createElement("div"); row.className = "row";
+      var who = document.createElement("div"); who.className = "who";
+      who.textContent = nombre || cel || l;
+      if (!/^3\d{9}$/.test(cel)) {
+        var bad = document.createElement("small"); bad.className = "bad";
+        bad.textContent = "Celular no válido (10 números que empiecen por 3)";
+        who.appendChild(bad); row.appendChild(who); out.appendChild(row); return;
+      }
+      if (nombre) { var s = document.createElement("small"); s.textContent = cel; who.appendChild(s); }
+      var link = linkFormulario(cel);
+      var texto = $("msg").value.replace(/\{nombre\}/g, nombre ? " " + nombre.split(/\s+/)[0] : "") + " " + link;
+      var a = document.createElement("a"); a.className = "btn"; a.target = "_blank"; a.rel = "noopener";
+      a.href = "https://wa.me/57" + cel + "?text=" + encodeURIComponent(texto);
+      a.textContent = "Enviar";
+      a.addEventListener("click", function () { a.classList.add("sent"); a.textContent = "Enviado ✓"; });
+      var b = document.createElement("button"); b.type = "button"; b.textContent = "Copiar link";
+      b.addEventListener("click", function () {
+        if (navigator.clipboard) navigator.clipboard.writeText(link).then(function () { b.textContent = "Copiado ✓"; });
+      });
+      row.appendChild(who); row.appendChild(a); row.appendChild(b); out.appendChild(row);
+    });
+  }
+  pintar();
+})();
+</script>
+</body>
+</html>

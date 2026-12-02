@@ -60,15 +60,18 @@
     return c;
   }
 
-  // Recorte ampliado a un ancho fijo (también agranda), con giro fino y enfoque digital.
-  // Así se leyeron fotos reales algo borrosas: ampliar ~2x + girar de a 1° + enfocar.
-  // escala: veces que se agranda el recorte (sin pasar de 3000 px de largo)
-  function ampliado(src, sw, sh, r, escala, grados, nitidez) {
+  // Recorte del código llevado a un tamaño fijo (agranda o achica), girado y con
+  // ajustes de imagen. op = { largo, grados, nitidez, contraste, suave }
+  //  - largo: px del lado largo del recorte (el código queda con ~4-6 px por barra)
+  //  - nitidez: enfoque digital (0 = nada) para fotos algo borrosas
+  //  - contraste: estira los grises (fotos oscuras, con poca luz o lavadas)
+  //  - suave: quita "grano" antes de enfocar (fotos de noche, con ruido)
+  //  - radio/fuerza: enfoque fuerte para fotos desenfocadas
+  function preparar(src, sw, sh, r, op) {
     var x = r.x * sw, y = r.y * sh, w = r.w * sw, h = r.h * sh;
-    var largo = Math.max(w, h);
-    var k = Math.min(escala, 3000 / largo);
+    var k = op.largo / Math.max(w, h);
     var dw = w * k, dh = h * k;
-    var rad = grados * Math.PI / 180, cs = Math.abs(Math.cos(rad)), sn = Math.abs(Math.sin(rad));
+    var rad = (op.grados || 0) * Math.PI / 180, cs = Math.abs(Math.cos(rad)), sn = Math.abs(Math.sin(rad));
     var c = document.createElement("canvas");
     c.width = Math.round(dw * cs + dh * sn) + 40; c.height = Math.round(dw * sn + dh * cs) + 40;
     var ctx = c.getContext("2d", { willReadFrequently: true });
@@ -77,21 +80,78 @@
     ctx.translate(c.width / 2, c.height / 2);
     ctx.rotate(rad);
     ctx.drawImage(src, x, y, w, h, -dw / 2, -dh / 2, dw, dh);
-    if (nitidez) enfocar(ctx, c.width, c.height, nitidez);
+    if (op.nitidez || op.contraste || op.suave || op.radio) ajustar(ctx, c.width, c.height, op);
     return c;
   }
 
-  function enfocar(ctx, w, h, amt) {
-    var d = ctx.getImageData(0, 0, w, h), s = d.data, n = w * h;
+  function ajustar(ctx, w, h, op) {
+    var d = ctx.getImageData(0, 0, w, h), s = d.data, n = w * h, i;
     var g = new Float32Array(n);
-    for (var i = 0; i < n; i++) g[i] = s[i * 4] * 0.3 + s[i * 4 + 1] * 0.59 + s[i * 4 + 2] * 0.11;
+    for (i = 0; i < n; i++) g[i] = s[i * 4] * 0.3 + s[i * 4 + 1] * 0.59 + s[i * 4 + 2] * 0.11;
+    if (op.suave) g = suavizar(g, w, h);
+    if (op.contraste) {
+      // Estira los grises entre el 2% más oscuro y el 2% más claro (sin contar el borde blanco)
+      var hist = new Uint32Array(256), cuenta = 0;
+      for (i = 0; i < n; i += 3) { if (g[i] < 254.5) { hist[g[i] | 0]++; cuenta++; } }
+      var bajo = 0, alto = 255, acum = 0;
+      for (i = 0; i < 256; i++) { acum += hist[i]; if (acum > cuenta * 0.02) { bajo = i; break; } }
+      acum = 0;
+      for (i = 255; i >= 0; i--) { acum += hist[i]; if (acum > cuenta * 0.02) { alto = i; break; } }
+      if (alto - bajo > 8) {
+        var f = 255 / (alto - bajo);
+        for (i = 0; i < n; i++) if (g[i] < 254.5) g[i] = (g[i] - bajo) * f;
+      }
+    }
+    if (op.radio) {
+      // Enfoque fuerte (máscara de desenfoque de radio amplio) para fotos movidas o desenfocadas
+      var b = cajaBlur(cajaBlur(g, w, h, op.radio), w, h, op.radio), fuerza = op.fuerza || 1.5;
+      for (i = 0; i < n; i++) g[i] = g[i] + fuerza * (g[i] - b[i]);
+    }
+    var amt = op.nitidez || 0;
     for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) {
       var j = yy * w + xx, v = g[j];
-      if (xx > 0 && xx < w - 1 && yy > 0 && yy < h - 1) v = g[j] * (1 + 4 * amt) - amt * (g[j - 1] + g[j + 1] + g[j - w] + g[j + w]);
+      if (amt && xx > 0 && xx < w - 1 && yy > 0 && yy < h - 1) v = g[j] * (1 + 4 * amt) - amt * (g[j - 1] + g[j + 1] + g[j - w] + g[j + w]);
       v = v < 0 ? 0 : v > 255 ? 255 : v;
       s[j * 4] = s[j * 4 + 1] = s[j * 4 + 2] = v; s[j * 4 + 3] = 255;
     }
     ctx.putImageData(d, 0, 0);
+  }
+
+  // Promedio en una ventana de (2r+1) x (2r+1), por filas y luego columnas
+  function cajaBlur(g, w, h, r) {
+    var t = new Float32Array(w * h), o = new Float32Array(w * h), x, y, acc, a, z;
+    for (y = 0; y < h; y++) {
+      a = y * w; acc = 0;
+      for (x = -r; x <= r; x++) acc += g[a + Math.min(w - 1, Math.max(0, x))];
+      for (x = 0; x < w; x++) {
+        t[a + x] = acc / (2 * r + 1);
+        acc += g[a + Math.min(w - 1, x + r + 1)] - g[a + Math.max(0, x - r)];
+      }
+    }
+    for (x = 0; x < w; x++) {
+      acc = 0;
+      for (y = -r; y <= r; y++) acc += t[Math.min(h - 1, Math.max(0, y)) * w + x];
+      for (y = 0; y < h; y++) {
+        o[y * w + x] = acc / (2 * r + 1);
+        z = Math.min(h - 1, y + r + 1) * w + x;
+        acc += t[z] - t[Math.max(0, y - r) * w + x];
+      }
+    }
+    return o;
+  }
+
+  // Promedio 3x3 (en dos pasadas) para quitar ruido
+  function suavizar(g, w, h) {
+    var t = new Float32Array(w * h), o = new Float32Array(w * h), x, y, j;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      j = y * w + x;
+      t[j] = (x > 0 && x < w - 1) ? (g[j - 1] + g[j] + g[j + 1]) / 3 : g[j];
+    }
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      j = y * w + x;
+      o[j] = (y > 0 && y < h - 1) ? (t[j - w] + t[j] + t[j + w]) / 3 : t[j];
+    }
+    return o;
   }
 
   // ---------------- Interpretación de los datos ----------------
@@ -211,59 +271,107 @@
     return { x: rx / w, y: ry / h, w: rw / w, h: rh / h, vertical: vertical };
   }
 
+  // Mide qué tan girado está el código: las barras del PDF417 son rayas paralelas,
+  // así que la dirección dominante de los bordes dice el ángulo exacto.
+  // Devuelve los grados que hay que girar para dejarlo derecho (horizontal).
+  function estimarAngulo(src, sw, sh, r) {
+    var x = r.x * sw, y = r.y * sh, w = r.w * sw, h = r.h * sh;
+    var k = Math.min(1, 1000 / Math.max(w, h));
+    var cw = Math.max(3, Math.round(w * k)), ch = Math.max(3, Math.round(h * k));
+    var c = document.createElement("canvas"); c.width = cw; c.height = ch;
+    var ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(src, x, y, w, h, 0, 0, cw, ch);
+    var px = ctx.getImageData(0, 0, cw, ch).data, n = cw * ch;
+    var g = new Float32Array(n);
+    for (var i = 0; i < n; i++) g[i] = px[i * 4] * 0.3 + px[i * 4 + 1] * 0.59 + px[i * 4 + 2] * 0.11;
+    var sxx = 0, syy = 0, sxy = 0;
+    for (var yy = 1; yy < ch - 1; yy++) for (var xx = 1; xx < cw - 1; xx++) {
+      var j = yy * cw + xx, gx = g[j + 1] - g[j - 1], gy = g[j + cw] - g[j - cw];
+      sxx += gx * gx; syy += gy * gy; sxy += gx * gy;
+    }
+    if (!(sxx + syy)) return { grados: 0, coherencia: 0 };
+    var phi = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+    var coh = Math.sqrt((sxx - syy) * (sxx - syy) + 4 * sxy * sxy) / (sxx + syy);
+    return { grados: -phi * 180 / Math.PI, coherencia: coh };
+  }
+
   var ANGULOS = [0, 1, -1, 2, -2, 3, -3, 4, -4, 6, -6, 9, -9, 12, -12];
-  // Combinaciones probadas en orden (ancho del recorte en px, enfoque)
-  var PASADAS = [[2, 0.5], [3, 0.5], [2, 1], [1.5, 0.5], [2, 0], [3, 1], [1, 0.5]];
+
+  // Lista de intentos sobre la zona del código, de lo más probable a lo menos probable
+  function planZona(zona, base, vertical) {
+    var L = [];
+    [0, 1, -1, 2, -2].forEach(function (a) { L.push({ largo: 1800, grados: base + a, nitidez: 0.5 }); });
+    L.push({ largo: 1800, grados: base, radio: 3, fuerza: 1.5, contraste: 1 });
+    L.push({ largo: 1800, grados: base, contraste: 1, suave: 1, nitidez: 0.4 });
+    [0, 1, -1].forEach(function (a) {
+      L.push({ largo: 1800, grados: base + a, contraste: 1, suave: 1, nitidez: 0.4 });
+      L.push({ largo: 2600, grados: base + a, nitidez: 0.5 });
+      L.push({ largo: 1300, grados: base + a });
+      L.push({ largo: 1800, grados: base + a, contraste: 1 });
+      L.push({ largo: 2600, grados: base + a, nitidez: 1, contraste: 1 });
+      L.push({ largo: 2200, grados: base + a, contraste: 1, suave: 1, nitidez: 0.8 });
+    });
+    // Fotos desenfocadas: enfoque fuerte a varios tamaños
+    [0, 1, -1].forEach(function (a) {
+      L.push({ largo: 1800, grados: base + a, radio: 3, fuerza: 1.5, contraste: 1 });
+      L.push({ largo: 1800, grados: base + a, radio: 5, fuerza: 2, contraste: 1, suave: 1 });
+      L.push({ largo: 1300, grados: base + a, radio: 3, fuerza: 2, contraste: 1 });
+    });
+    [3, -3, 4, -4, 180, 181, 179].forEach(function (a) { L.push({ largo: 1800, grados: base + a, nitidez: 0.5 }); });
+    // Por si el ángulo medido falló: barrido completo como antes
+    var g0 = vertical ? 90 : 0;
+    [{ largo: 1800, nitidez: 0.5 }, { largo: 2400, nitidez: 0.5, contraste: 1 }, { largo: 1800, contraste: 1, suave: 1, nitidez: 0.4 }].forEach(function (p) {
+      ANGULOS.forEach(function (a) { L.push({ largo: p.largo, grados: g0 + a, nitidez: p.nitidez, contraste: p.contraste, suave: p.suave }); });
+    });
+    return L;
+  }
+
+  // Analiza una imagen fija (foto o cuadro del video) con todos los trucos, hasta ms milisegundos.
+  // Resuelve { datos, leido } (leido = texto crudo si hubo código pero no era cédula)
+  function analizar(src, W, H, Z, nat, ms, avance) {
+    var leido = null;
+    var intento = function (texto) {
+      if (!texto) return null;
+      leido = texto;
+      return interpretar(texto);
+    };
+    var cola = [];
+    if (nat) cola.push(function () {
+      return nat.detect(src).then(function (c) { return c.length ? intento(c[0].rawValue) : null; });
+    });
+    var zona = ubicarCodigo(src, W, H);
+    if (zona) {
+      var est = estimarAngulo(src, W, H, zona);
+      planZona(zona, est.grados, zona.vertical).forEach(function (op) {
+        cola.push(function () { return intento(decodificarZX(Z, preparar(src, W, H, zona, op), true)); });
+      });
+    }
+    // Respaldo: imagen completa (por si no se ubicó bien el código)
+    var todo = { x: 0, y: 0, w: 1, h: 1 };
+    var gTodo = estimarAngulo(src, W, H, todo).grados;
+    [gTodo, 0, 90].forEach(function (g) {
+      [0, 1, -1, 2, -2].forEach(function (a) {
+        cola.push(function () { return intento(decodificarZX(Z, recorte(src, W, H, todo, 2400, g + a), true)); });
+      });
+    });
+
+    var i = 0, limite = Date.now() + ms;
+    function siguiente() {
+      if (i >= cola.length || Date.now() > limite) return null;
+      if (avance) avance(i / cola.length);
+      var f = cola[i++];
+      return pausa().then(f).then(function (d) { return d || siguiente(); }).catch(siguiente);
+    }
+    return Promise.resolve(siguiente()).then(function (d) { return { datos: d, leido: leido }; });
+  }
 
   function escanearFoto(file, avance) {
-    var leido = null;
     return Promise.all([cargarZXing(), leerImagen(file), lectorNativo()]).then(function (r) {
-      var Z = r[0], img = r[1], nat = r[2];
-      var W = img.naturalWidth, H = img.naturalHeight;
-      var intento = function (texto) {
-        if (!texto) return null;
-        leido = texto;
-        return interpretar(texto);
-      };
-      var cola = [];
-      if (nat) cola.push(function () {
-        return nat.detect(img).then(function (c) { return c.length ? intento(c[0].rawValue) : null; });
-      });
-      // 1) Recorte automático alrededor del código: ampliar, girar de a poco y enfocar
-      var zona = ubicarCodigo(img, W, H);
-      if (zona) {
-        var g0 = zona.vertical ? 90 : 0;
-        // primero ángulos pequeños con todas las pasadas (lo más común), luego el resto
-        [ANGULOS.slice(0, 5), ANGULOS.slice(5)].forEach(function (grupo) {
-          PASADAS.forEach(function (ps) {
-            grupo.forEach(function (a) {
-              cola.push(function () { return intento(decodificarZX(Z, ampliado(img, W, H, zona, ps[0], g0 + a, ps[1]), true)); });
-            });
-          });
-        });
-        [0, 2, -2].forEach(function (a) {
-          cola.push(function () { return intento(decodificarZX(Z, ampliado(img, W, H, zona, 2, g0 + 180 + a, 0.5), true)); });
-        });
-      }
-      // 2) Respaldo: imagen completa
-      var todo = { x: 0, y: 0, w: 1, h: 1 };
-      [0, 90].forEach(function (g) {
-        ANGULOS.slice(0, 7).forEach(function (a) {
-          cola.push(function () { return intento(decodificarZX(Z, recorte(img, W, H, todo, 2400, g + a), false)); });
-        });
-      });
-
-      var i = 0, limite = Date.now() + 30000; // máximo 30 s
-      function siguiente() {
-        if (i >= cola.length || Date.now() > limite) return null;
-        if (avance) avance(i / cola.length);
-        var f = cola[i++];
-        return pausa().then(f).then(function (d) { return d || siguiente(); }).catch(siguiente);
-      }
-      return siguiente();
-    }).then(function (d) {
-      if (!d && leido) { var e = new Error("formato"); e.codigo = "formato"; throw e; }
-      return d;
+      var img = r[1];
+      return analizar(img, img.naturalWidth, img.naturalHeight, r[0], r[2], 30000, avance);
+    }).then(function (res) {
+      if (!res.datos && res.leido) { var e = new Error("formato"); e.codigo = "formato"; throw e; }
+      return res.datos;
     });
   }
 
@@ -275,7 +383,8 @@
     ".esc-txt{position:relative;color:#fff;text-align:center;font:600 1rem system-ui;margin:18px 16px 0;max-width:420px}" +
     ".esc-bar{position:absolute;bottom:24px;left:16px;right:16px;display:flex;gap:10px}" +
     ".esc-bar button{flex:1;padding:14px;border-radius:12px;border:0;font:700 1rem system-ui}" +
-    ".esc-cerrar{background:#fff;color:#111}.esc-foto{background:#22c55e;color:#fff}";
+    ".esc-cerrar{background:#fff;color:#111}.esc-foto{background:#22c55e;color:#fff}" +
+    ".esc-luz{flex:0 0 auto!important;background:#facc15;color:#111}.esc-luz[aria-pressed=true]{background:#fff7cc;box-shadow:0 0 0 3px #facc15}";
 
   function escanearCamara(opciones) {
     opciones = opciones || {};
@@ -291,6 +400,7 @@
       '<div class="esc-guia"></div>' +
       '<div class="esc-txt">Voltea la cédula y apunta al <b>código de barras</b>. Que se vea nítido: si sale borroso, aléjala un poco. Buena luz y sin reflejos.</div>' +
       '<div class="esc-bar"><button class="esc-cerrar" type="button">Cancelar</button>' +
+      '<button class="esc-luz" type="button" aria-pressed="false" hidden>🔦 Luz</button>' +
       '<button class="esc-foto" type="button">Mejor tomar foto</button></div>';
     document.body.appendChild(ov);
     var video = ov.querySelector("video");
@@ -325,12 +435,52 @@
           // Un poco de zoom permite tener la cédula más lejos, donde la cámara sí enfoca
           if (cap.zoom && cap.zoom.max >= 1.5) adv.zoom = Math.min(2, cap.zoom.max);
           if (Object.keys(adv).length) track.applyConstraints({ advanced: [adv] }).catch(function () {});
+          // Linterna (en los celulares que la dejan usar desde el navegador, casi todos Android)
+          if (cap.torch) {
+            var luz = ov.querySelector(".esc-luz"), prendida = false;
+            luz.hidden = false;
+            luz.onclick = function () {
+              prendida = !prendida;
+              luz.setAttribute("aria-pressed", String(prendida));
+              track.applyConstraints({ advanced: [{ torch: prendida }] }).catch(function () {});
+            };
+          }
         } catch (e) { /* no pasa nada */ }
         video.srcObject = stream;
         return video.play().then(function () { return [Z, nat]; });
       }).then(function (r) {
         var Z = r[0], nat = r[1], n = 0;
-        var inicio = Date.now();
+        var inicio = Date.now(), ultimoFondo = Date.now();
+        var TXT0 = txt.innerHTML;
+        // Variantes que se van alternando cuadro a cuadro (giro extra sobre el ángulo medido + ajustes)
+        var VARIANTES = [
+          { off: 0, nitidez: 0.5 }, { off: 1, nitidez: 0.5 }, { off: -1, nitidez: 0.5 },
+          { off: 0, contraste: 1, suave: 1, nitidez: 0.4 }, { off: 0, radio: 3, fuerza: 1.5, contraste: 1 },
+          { off: 2, nitidez: 0.5 }, { off: -2, nitidez: 0.5 }, { off: 0 }
+        ];
+        function resultado(texto) {
+          if (!texto) return false;
+          leido = texto;
+          var d = interpretar(texto);
+          if (d) { cerrar(); ok(d); return true; }
+          txt.textContent = "Leímos un código pero no parece de una cédula amarilla. Intenta de nuevo.";
+          return false;
+        }
+        // Cada tanto: congela un cuadro a resolución completa y lo analiza con todos los
+        // trucos de las fotos (unos 2,5 s). Ayuda cuando el código se ve pero no alcanza a leerse.
+        function aFondo(vw, vh) {
+          var c = document.createElement("canvas"); c.width = vw; c.height = vh;
+          c.getContext("2d").drawImage(video, 0, 0, vw, vh);
+          txt.textContent = "Analizando la imagen a fondo... no muevas la cédula.";
+          return analizar(c, vw, vh, Z, null, 2500).then(function (res) {
+            ultimoFondo = Date.now();
+            if (!vivo) return true;
+            if (res.datos) { cerrar(); ok(res.datos); return true; }
+            if (res.leido) leido = res.leido;
+            txt.innerHTML = TXT0;
+            return false;
+          });
+        }
         function ciclo() {
           if (!vivo) return;
           var vw = video.videoWidth, vh = video.videoHeight;
@@ -348,25 +498,28 @@
           };
           n++;
           var p;
+          var zona = ubicarCodigo(video, vw, vh);
+          if (Date.now() - ultimoFondo > 6000 && zona) {
+            aFondo(vw, vh).then(function (listo) { if (!listo) setTimeout(ciclo, 60); }, function () { ultimoFondo = Date.now(); setTimeout(ciclo, 200); });
+            return;
+          }
           if (nat) {
             p = nat.detect(video).then(function (c) { return c.length ? c[0].rawValue : null; });
           } else {
-            // Alterna: zona detectada automáticamente (no hace falta alinear) y recuadro verde
-            var ang = ANGULOS[Math.floor(n / 2) % 9];
-            var zona = n % 2 === 0 ? ubicarCodigo(video, vw, vh) : null;
-            var r0 = zona || reg, g0 = zona && zona.vertical ? 90 : 0;
-            p = Promise.resolve(decodificarZX(Z, ampliado(video, vw, vh, r0, 2, g0 + ang, n % 4 < 2 ? 0.5 : 0), n % 6 === 0));
+            // Zona detectada automáticamente (no hace falta alinear) o, si no, el recuadro verde.
+            // El ángulo se mide en cada cuadro, así no importa si la cédula está algo torcida.
+            var v = VARIANTES[n % VARIANTES.length];
+            var r0 = zona || reg;
+            var base = zona ? estimarAngulo(video, vw, vh, zona).grados : 0;
+            p = Promise.resolve(decodificarZX(Z, preparar(video, vw, vh, r0, {
+              largo: 1600, grados: base + v.off, nitidez: v.nitidez, contraste: v.contraste, suave: v.suave, radio: v.radio, fuerza: v.fuerza
+            }), n % 3 === 0));
           }
           p.then(function (texto) {
-            if (!vivo) return;
-            if (texto) {
-              leido = texto;
-              var d = interpretar(texto);
-              if (d) { cerrar(); ok(d); return; }
-              txt.textContent = "Leímos un código pero no parece de una cédula amarilla. Intenta de nuevo.";
-            }
+            if (!vivo || resultado(texto)) return;
             if (Date.now() - inicio > 25000 && !leido) {
-              txt.textContent = "Sigue intentando: buena luz, sin reflejos, el código completo dentro del recuadro. O toca \"Mejor tomar foto\".";
+              txt.textContent = "Sigue intentando: buena luz" + (ov.querySelector(".esc-luz").hidden ? "" : " (prende la linterna)") +
+                ", sin reflejos, el código completo dentro del recuadro. O toca \"Mejor tomar foto\".";
             }
             setTimeout(ciclo, nat ? 150 : 60);
           }).catch(function () { setTimeout(ciclo, 200); });
@@ -379,5 +532,5 @@
     });
   }
 
-  window.Escaner = { escanearFoto: escanearFoto, escanearCamara: escanearCamara, interpretar: interpretar, ubicarCodigo: ubicarCodigo };
+  window.Escaner = { escanearFoto: escanearFoto, escanearCamara: escanearCamara, interpretar: interpretar, ubicarCodigo: ubicarCodigo, estimarAngulo: estimarAngulo };
 })();

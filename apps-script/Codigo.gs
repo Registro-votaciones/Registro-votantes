@@ -1,12 +1,12 @@
 /**
  * Backend del formulario de registro.
  * Funciona como proyecto independiente en script.google.com (sirve desde el celular):
- * al ejecutar prepararHoja() se crea la hoja "Registro votantes" en tu Google Drive.
+ * al ejecutar prepararHoja() se crea la hoja "Registro votaciones" en tu Google Drive.
  * También funciona pegado dentro de una hoja (Extensiones > Apps Script).
  * Guarda cada registro en la pestaña "Registros". Si la cédula ya existe,
  * actualiza esa fila en lugar de duplicarla.
  */
-var NOMBRE_ARCHIVO = 'Registro votantes';
+var NOMBRE_ARCHIVO = 'Registro votaciones';
 // Opcional: si quieres usar una hoja que ya existe, pega aquí su ID
 // (el texto largo entre /d/ y /edit en su link). Si lo dejas vacío, se crea una nueva.
 var ID_HOJA = '';
@@ -14,11 +14,13 @@ var HOJA = 'Registros';
 var COLUMNAS = [
   'Fecha de registro', 'Cédula', 'Nombres y apellidos', 'Celular', 'Cumpleaños',
   'Dirección', 'Puesto de votación', 'Mesa', 'Género musical', 'Referido por',
-  'Autoriza datos', 'Última actualización', 'Estado de seguimiento', 'Notas', 'Consultar puesto'
+  'Autoriza datos', 'Última actualización', 'Estado de seguimiento', 'Notas', 'Consultar puesto',
+  'Ciudad', 'Ubicación (mapa)'
 ];
 var COL_CEDULA = 2; // columna B
 var COL_PUESTO = 7; // columna G
 var COL_LINK = 15;  // columna O
+var COL_CIUDAD = 16; // columnas P (ciudad) y Q (link al mapa)
 // Chat oficial de WhatsApp de la Registraduría para consultar el puesto con la cédula
 var WHATSAPP_PUESTO = '573102579432';
 
@@ -58,10 +60,12 @@ function doPost(e) {
       fila[0] = hoja.getRange(existente, 1).getValue(); // conserva la fecha original
       hoja.getRange(existente, 1, 1, fila.length).setValues([fila]);
       ponerLink(hoja, existente, cedula, limpio(d.puesto));
+      ponerUbicacion(hoja, existente, d);
       return respuesta({ ok: true, actualizado: true });
     }
     hoja.appendRow(fila);
     ponerLink(hoja, hoja.getLastRow(), cedula, limpio(d.puesto));
+    ponerUbicacion(hoja, hoja.getLastRow(), d);
     return respuesta({ ok: true, actualizado: false });
   } catch (err) {
     return respuesta({ ok: false, error: 'Error guardando: ' + err.message });
@@ -81,7 +85,12 @@ function obtenerLibro() {
   var props = PropertiesService.getScriptProperties();
   var id = props.getProperty('ID_HOJA');
   if (id) {
-    try { return SpreadsheetApp.openById(id); } catch (e) { /* se borró: se crea otra */ }
+    try {
+      var hojaCreada = SpreadsheetApp.openById(id);
+      // La hoja que creó el script toma el nombre nuevo (antes se llamaba "Registro votantes")
+      if (hojaCreada.getName() !== NOMBRE_ARCHIVO) hojaCreada.rename(NOMBRE_ARCHIVO);
+      return hojaCreada;
+    } catch (e) { /* se borró: se crea otra */ }
   }
   var libro = SpreadsheetApp.create(NOMBRE_ARCHIVO);
   props.setProperty('ID_HOJA', libro.getId());
@@ -113,6 +122,16 @@ function ponerLink(hoja, fila, cedula, puesto) {
   } else {
     celda.clearContent();
   }
+}
+
+// Ciudad y, si la persona compartió su ubicación, un link que abre el mapa.
+function ponerUbicacion(hoja, fila, d) {
+  var lat = Number(d.lat), lng = Number(d.lng);
+  var hayUbic = isFinite(lat) && isFinite(lng) && lat !== 0 && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && d.lat !== '' && d.lng !== '';
+  hoja.getRange(fila, COL_CIUDAD).setValue(limpio(d.ciudad));
+  var celda = hoja.getRange(fila, COL_CIUDAD + 1);
+  if (hayUbic) celda.setFormula('=HYPERLINK("https://www.google.com/maps?q=' + lat + ',' + lng + '","📍 Ver en el mapa")');
+  else celda.clearContent();
 }
 
 function asegurarEncabezados(hoja) {

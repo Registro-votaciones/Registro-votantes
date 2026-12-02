@@ -1,4 +1,4 @@
-# Registro de votantes
+# Registro votaciones
 
 Formulario web (pensado para celular) donde las personas registran sus datos.
 Cada registro llega a una Google Sheet que tú administras y compartes con los correos que elijas.
@@ -9,15 +9,68 @@ Cada registro llega a una Google Sheet que tú administras y compartes con los c
 
 Si una cédula ya está registrada, se actualiza esa fila en lugar de duplicarla.
 
+## Dónde quedan los registros
+
+Cada registro llega a la hoja de cálculo de Google **Registro votaciones** (antes se llamaba
+"Registro votantes"; el script le cambia el nombre solo con el primer registro después de publicar la nueva versión),
+en el Google Drive de la cuenta que creó el Apps Script, pestaña **Registros**. Una fila por persona:
+
+![Ejemplo de cómo se ve la hoja con registros (datos inventados)](hoja-ejemplo.png)
+
+- **A–L** las llena el formulario. **M (Estado de seguimiento)** y **N (Notas)** quedan libres para el equipo.
+- **O** trae el link "📲 Consultar" cuando la persona no puso puesto de votación.
+- **P (Ciudad)** y **Q (Ubicación mapa)** aparecen cuando se publica la versión con dirección fácil.
+
+Para encontrarla: en Google Drive busca "Registro votaciones", o en Apps Script ejecuta `prepararHoja`
+y abre el link que sale en el Registro de ejecución. Se puede descargar como Excel con
+**Archivo → Descargar → Microsoft Excel (.xlsx)**.
+
+## Que no salga el nombre ni el correo del dueño
+
+- Las personas solo ven el formulario. El Apps Script corre por detrás, así que no ven tu correo ni la hoja.
+- La hoja solo la ven los correos con los que la compartes.
+- Pestaña del navegador y vista previa del link en WhatsApp dicen "Registro votaciones" (`NOMBRE_APP` en `config.js`).
+- La dirección es `registro-votaciones.github.io/...` porque el repositorio está en la organización
+  **Registro-votaciones**, así que no aparece tu usuario de GitHub.
+- Cambia `RESPONSABLE` y `CONTACTO` en `config.js`: pueden ser el nombre de la campaña y un WhatsApp de la campaña.
+
+## Actualización automática del Apps Script
+
+Cuando cambia `apps-script/` en `main`, GitHub sube el código y publica una nueva versión en la
+**misma** implementación (la URL `/exec` no cambia). Ya no hay que copiar y pegar el código.
+Para eso hay que conectar Google con GitHub **una sola vez** (unos 10 minutos; sirve desde el iPhone):
+
+1. **Activa la API de Apps Script:** entra a https://script.google.com/home/usersettings y pon
+   **API de Google Apps Script** en **Activado**.
+2. **Copia el ID del script:** abre tu proyecto en script.google.com → **Configuración del proyecto** (engranaje ⚙️)
+   → copia el **ID de secuencia de comandos**.
+3. **Inicia sesión con clasp.** Sin computador, usa un Codespace (un computador en la nube de GitHub que abre en Safari):
+   - Abre https://github.com/codespaces/templates → **Blank** → **Use this template** y espera a que salga la terminal.
+   - Escribe `npx @google/clasp@2.4.2 login` (Enter a lo que pregunte) y toca el enlace largo que aparece.
+   - Entra con la misma cuenta de Google y toca **Permitir**. Safari dirá "no se puede conectar": es normal.
+     Copia la dirección completa de esa página (empieza con `http://localhost`).
+   - En el Codespace abre otra terminal (**+**) y escribe `curl "` + la dirección pegada + `"`. La primera terminal confirma el inicio de sesión.
+   - Escribe `code ~/.clasprc.json`, toca dentro del archivo → **Seleccionar todo** → **Copiar**.
+   - Al terminar el paso 4, borra el Codespace en https://github.com/codespaces.
+
+   Con computador: instala Node.js, corre el mismo `npx @google/clasp@2.4.2 login` y copia el archivo `~/.clasprc.json`.
+4. **Guarda los dos secretos en GitHub:** en el repositorio → **Settings → Secrets and variables → Actions →
+   New repository secret**:
+   - `SCRIPT_ID` con el ID del paso 2.
+   - `CLASPRC_JSON` con el texto del paso 3.
+5. **Pruébalo:** **Actions → Publicar Apps Script → Run workflow**. Si sale en verde, quedó conectado.
+
+> `.clasprc.json` es como una llave de tu cuenta de Google: solo pégalo en el secreto de GitHub, no lo compartas.
+
 ## Paso a paso para conectar Google (unos 10 minutos, una sola vez, sirve desde iPhone)
 
-1. **Copia el código.** Abre https://raw.githubusercontent.com/SantiagoAndres1702/Registro-votantes/main/apps-script/Codigo.gs, toca y mantén sobre el texto → **Seleccionar todo** → **Copiar**.
+1. **Copia el código.** Abre https://raw.githubusercontent.com/Registro-votaciones/Registro-votantes/main/apps-script/Codigo.gs, toca y mantén sobre el texto → **Seleccionar todo** → **Copiar**.
 2. **Abre Apps Script en modo escritorio.** En Safari entra a https://script.google.com con tu cuenta de Google. Toca el ícono **"aA"** de la barra de direcciones → **Solicitar sitio web de escritorio**.
 3. **Crea el proyecto.** Toca **Nuevo proyecto**. Borra lo que aparece en el editor y pega el código. Toca el ícono de guardar 💾.
 4. **Crea la hoja.** Arriba, en la lista de funciones, elige **prepararHoja** y toca **Ejecutar**. Google pide permisos:
    *Revisar permisos → tu cuenta → "Configuración avanzada" → "Ir a ... (no seguro)" → Permitir.*
    (Sale "no seguro" solo porque el script es tuyo y Google no lo ha verificado.)
-   Abajo, en el **Registro de ejecución**, aparece "LISTO" con el link de tu hoja **Registro votantes**, que también queda en tu Google Drive.
+   Abajo, en el **Registro de ejecución**, aparece "LISTO" con el link de tu hoja **Registro votaciones**, que también queda en tu Google Drive.
 5. **Publica.** Botón azul **Implementar → Nueva implementación** → engranaje ⚙️ → **Aplicación web**.
    - Ejecutar como: **Yo**
    - Quién tiene acceso: **Cualquier usuario**
@@ -29,17 +82,60 @@ Si una cédula ya está registrada, se actualiza esa fila en lugar de duplicarla
 
 ## Link para compartir
 
-`https://SantiagoAndres1702.github.io/Registro-votantes/`
+`https://registro-votaciones.github.io/Registro-votantes/`
 
 Para saber quién trajo a cada persona, agrega `?ref=` y el nombre del líder:
-`https://SantiagoAndres1702.github.io/Registro-votantes/?ref=Carlos`
+`https://registro-votaciones.github.io/Registro-votantes/?ref=Carlos`
 Ese nombre queda guardado en la columna **Referido por**.
+
+## Celular ya escrito
+
+WhatsApp no le entrega el número de la persona a las páginas web, así que hay dos ayudas:
+
+- **Teclado del celular:** el campo Celular está marcado como teléfono, así que el iPhone y Android sugieren el número propio de la persona encima del teclado; con un toque queda escrito.
+- **Link personalizado:** si el link lleva `?cel=` con el número, el formulario lo trae escrito:
+  `https://registro-votaciones.github.io/Registro-votantes/?cel=3001234567&ref=Carlos`
+
+Para no armar esos links a mano, abre
+`https://registro-votaciones.github.io/Registro-votantes/enlaces.html`,
+trae los contactos del líder o pega los celulares (uno por línea, con el nombre antes si quieres) y toca **Enviar** en cada uno:
+se abre WhatsApp con el chat de esa persona y el mensaje con su link ya escrito.
+
+Para traer los contactos (se leen en el mismo celular, no se suben a ningún lado):
+
+- **Android (Chrome):** botón **Elegir contactos**, marca los que quieras.
+- **iPhone:** Contactos → **Listas** → mantén presionado **Todos los contactos** (o una lista) → **Exportar** → **Guardar en Archivos**; luego **Importar archivo** en la página.
+- **Google Contacts / Excel:** exporta en .vcf o .csv y usa **Importar archivo**.
+
+Solo se toman celulares colombianos (10 números que empiezan por 3; quita +57 y espacios) y no se repiten números.
+
+## Dirección fácil
+
+Solo dos cuadros: **Dirección** y **Ciudad o municipio**.
+
+- **Sugerencias del celular:** al tocar el cuadro, el iPhone o Android sugiere las direcciones que la persona tiene guardadas (su contacto, Autorrelleno). La ciudad también sugiere las principales de Colombia.
+- **📍 Estoy en mi casa: llenar con mi ubicación:** con el GPS llena la calle o carrera y la ciudad (el número de la casa solo si el mapa lo tiene) y guarda las coordenadas. En la hoja aparece la columna **Ubicación (mapa)** con un link a Google Maps. Usa el servicio gratuito de OpenStreetMap (Nominatim), que admite un uso moderado.
+- **Queda bien escrita:** "cra 7 no 12 45" se guarda como "Carrera 7 # 12-45".
+- **Misma casa:** al tocar "Registrar a otra persona" aparece un botón para repetir la dirección anterior.
+
+> Las direcciones sugeridas "estilo Google Maps" mientras se escribe requieren una clave de Google Places con tarjeta de crédito (tiene cupo gratis mensual). No está activado.
+>
+> Para las columnas nuevas (Ciudad y Ubicación) hay que pegar el `Codigo.gs` nuevo y publicar una **nueva versión**.
 
 ## Sobre el autocompletado con la cédula
 
 La consulta de puesto de votación de la Registraduría tiene captcha y no existe una API pública,
 así que no se puede llenar el puesto automáticamente de forma confiable ni legal.
 El formulario trae un botón que copia la cédula y abre la consulta oficial para que la persona lo vea en segundos.
+
+## Lectura de la cédula
+
+`escaner.js` lee el código de barras (PDF417) del respaldo de la cédula amarilla, todo dentro del celular.
+
+- Ubica el código solo, **mide cuánto está torcido** y lo endereza antes de leerlo.
+- Prueba varios ajustes: ampliar, enfoque, enfoque fuerte (fotos desenfocadas), contraste (poca luz) y quitar grano (fotos de noche).
+- Cámara en vivo: botón de **linterna** donde el celular lo permite (Android) y, cada ~6 s, analiza a fondo un cuadro a resolución completa.
+- "o sube una foto" deja elegir de la galería (también en iPhone). "Mejor tomar foto" abre la cámara directo.
 
 ## Tratamiento de datos
 
