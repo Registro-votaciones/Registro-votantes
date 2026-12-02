@@ -1,4 +1,4 @@
-# Registro de votantes
+# Registro votaciones
 
 Formulario web (pensado para celular) donde las personas registran sus datos.
 Cada registro llega a una Google Sheet que tú administras y compartes con los correos que elijas.
@@ -9,6 +9,53 @@ Cada registro llega a una Google Sheet que tú administras y compartes con los c
 
 Si una cédula ya está registrada, se actualiza esa fila en lugar de duplicarla.
 
+## Dónde quedan los registros
+
+Cada registro llega a la hoja de cálculo de Google **Registro votaciones** (antes se llamaba
+"Registro votantes"; el script le cambia el nombre solo con el primer registro después de publicar la nueva versión),
+en el Google Drive de la cuenta que creó el Apps Script, pestaña **Registros**. Una fila por persona:
+
+![Ejemplo de cómo se ve la hoja con registros (datos inventados)](hoja-ejemplo.png)
+
+- **A–L** las llena el formulario. **M (Estado de seguimiento)** y **N (Notas)** quedan libres para el equipo.
+- **O** trae el link "📲 Consultar" cuando la persona no puso puesto de votación.
+- **P–R** (Barrio, Municipio, Ubicación mapa) aparecen cuando se publica la versión con dirección por partes.
+
+Para encontrarla: en Google Drive busca "Registro votaciones", o en Apps Script ejecuta `prepararHoja`
+y abre el link que sale en el Registro de ejecución. Se puede descargar como Excel con
+**Archivo → Descargar → Microsoft Excel (.xlsx)**.
+
+## Que no salga el nombre ni el correo del dueño
+
+- Las personas solo ven el formulario. El Apps Script corre por detrás, así que no ven tu correo ni la hoja.
+- La hoja solo la ven los correos con los que la compartes.
+- Pestaña del navegador y vista previa del link en WhatsApp dicen "Registro votaciones" (`NOMBRE_APP` en `config.js`).
+- Lo único que muestra el usuario de GitHub es la dirección `…github.io`. Para quitarlo hay que pasar el repositorio
+  a una organización gratuita de GitHub (por ejemplo `registro-votaciones.github.io/...`) o usar un dominio propio.
+- Cambia `RESPONSABLE` y `CONTACTO` en `config.js`: pueden ser el nombre de la campaña y un WhatsApp de la campaña.
+
+## Actualización automática del Apps Script
+
+Cuando cambia `apps-script/` en `main`, GitHub sube el código y publica una nueva versión en la
+**misma** implementación (la URL `/exec` no cambia). Ya no hay que copiar y pegar el código.
+Para eso hay que conectar Google con GitHub **una sola vez** (necesita un computador, unos 10 minutos):
+
+1. **Activa la API de Apps Script:** entra a https://script.google.com/home/usersettings y pon
+   **API de Google Apps Script** en **Activado**.
+2. **Copia el ID del script:** abre tu proyecto en script.google.com → **Configuración del proyecto** (engranaje ⚙️)
+   → copia el **ID de secuencia de comandos**.
+3. **Inicia sesión con clasp:** en el computador instala Node.js (https://nodejs.org), abre la Terminal y escribe
+   `npx @google/clasp@2.4.2 login`. Se abre el navegador: entra con la misma cuenta de Google y toca **Permitir**.
+   Eso crea el archivo `.clasprc.json` en tu carpeta de usuario. Ábrelo con el Bloc de notas
+   (en Mac: `cat ~/.clasprc.json` en la Terminal) y copia todo el texto.
+4. **Guarda los dos secretos en GitHub:** en el repositorio → **Settings → Secrets and variables → Actions →
+   New repository secret**:
+   - `SCRIPT_ID` con el ID del paso 2.
+   - `CLASPRC_JSON` con el texto del paso 3.
+5. **Pruébalo:** **Actions → Publicar Apps Script → Run workflow**. Si sale en verde, quedó conectado.
+
+> `.clasprc.json` es como una llave de tu cuenta de Google: solo pégalo en el secreto de GitHub, no lo compartas.
+
 ## Paso a paso para conectar Google (unos 10 minutos, una sola vez, sirve desde iPhone)
 
 1. **Copia el código.** Abre https://raw.githubusercontent.com/Registro-votaciones/Registro-votantes/main/apps-script/Codigo.gs, toca y mantén sobre el texto → **Seleccionar todo** → **Copiar**.
@@ -17,7 +64,7 @@ Si una cédula ya está registrada, se actualiza esa fila en lugar de duplicarla
 4. **Crea la hoja.** Arriba, en la lista de funciones, elige **prepararHoja** y toca **Ejecutar**. Google pide permisos:
    *Revisar permisos → tu cuenta → "Configuración avanzada" → "Ir a ... (no seguro)" → Permitir.*
    (Sale "no seguro" solo porque el script es tuyo y Google no lo ha verificado.)
-   Abajo, en el **Registro de ejecución**, aparece "LISTO" con el link de tu hoja **Registro votantes**, que también queda en tu Google Drive.
+   Abajo, en el **Registro de ejecución**, aparece "LISTO" con el link de tu hoja **Registro votaciones**, que también queda en tu Google Drive.
 5. **Publica.** Botón azul **Implementar → Nueva implementación** → engranaje ⚙️ → **Aplicación web**.
    - Ejecutar como: **Yo**
    - Quién tiene acceso: **Cualquier usuario**

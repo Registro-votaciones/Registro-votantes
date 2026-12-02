@@ -6,7 +6,7 @@
 
   // ---------- Textos desde config ----------
   $("titulo").textContent = C.TITULO || "Registro";
-  document.title = C.TITULO || "Registro";
+  document.title = C.NOMBRE_APP || "Registro votaciones";
   $("subtitulo").textContent = C.SUBTITULO || "";
   $("gracias").textContent = C.GRACIAS || "";
   $("gracias").hidden = !C.GRACIAS;

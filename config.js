@@ -6,6 +6,9 @@ window.APP_CONFIG = {
   // Mientras esté vacía, el formulario funciona en "modo prueba" y no guarda nada.
   SCRIPT_URL: "https://script.google.com/macros/s/AKfycby2HIPCDEO91pblFBVIRqV3isKiPSS24JGTcx14ckaQV6ApjknAlszTQBdZLotfJ42o/exec",
 
+  // Nombre de la app: pestaña del navegador, vista previa en WhatsApp y nombre de la hoja.
+  NOMBRE_APP: "Registro votaciones",
+
   // Textos que ve la persona al abrir el link
   TITULO: "Únete y registra tus datos",
   SUBTITULO: "Te toma menos de un minuto. Así te mantenemos informado hasta el día de la votación.",
@@ -14,9 +17,9 @@ window.APP_CONFIG = {
   GRACIAS: "¡Gracias por tu apoyo! Tu colaboración hace la diferencia.",
   GRACIAS_FINAL: "Gracias por sumarte y por tu compromiso. Contamos contigo el día de la votación.",
 
-  // Tratamiento de datos (Ley 1581 de 2012). Cambia estos datos por los reales.
-  RESPONSABLE: "[Nombre del responsable]",
-  CONTACTO: "[WhatsApp o correo de contacto]",
+  // Tratamiento de datos (Ley 1581 de 2012): nombre de la campaña y contacto.
+  RESPONSABLE: "Votantes",
+  CONTACTO: "el WhatsApp 321 425 3324",
 
   // Enlace oficial de la Registraduría para consultar el puesto de votación.
   // La Registraduría solo la habilita en temporada electoral (en nov-2026
