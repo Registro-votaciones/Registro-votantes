@@ -35,6 +35,19 @@ Para saber quién trajo a cada persona, agrega `?ref=` y el nombre del líder:
 `https://SantiagoAndres1702.github.io/Registro-votantes/?ref=Carlos`
 Ese nombre queda guardado en la columna **Referido por**.
 
+## Celular ya escrito
+
+WhatsApp no le entrega el número de la persona a las páginas web, así que hay dos ayudas:
+
+- **Teclado del celular:** el campo Celular está marcado como teléfono, así que el iPhone y Android sugieren el número propio de la persona encima del teclado; con un toque queda escrito.
+- **Link personalizado:** si el link lleva `?cel=` con el número, el formulario lo trae escrito:
+  `https://SantiagoAndres1702.github.io/Registro-votantes/?cel=3001234567&ref=Carlos`
+
+Para no armar esos links a mano, abre
+`https://SantiagoAndres1702.github.io/Registro-votantes/enlaces.html`,
+pega los celulares (uno por línea, con el nombre antes si quieres) y toca **Enviar** en cada uno:
+se abre WhatsApp con el chat de esa persona y el mensaje con su link ya escrito.
+
 ## Sobre el autocompletado con la cédula
 
 La consulta de puesto de votación de la Registraduría tiene captcha y no existe una API pública,

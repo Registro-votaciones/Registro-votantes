@@ -40,6 +40,14 @@
                    : d.length > 3 ? d.slice(0, 3) + " " + d.slice(3) : d;
   });
 
+  // ---------- Celular ya escrito (link con ?cel=3001234567) ----------
+  var cel = digits(params.get("cel") || params.get("tel") || "");
+  if (cel.indexOf("57") === 0 && cel.length === 12) cel = cel.slice(2);
+  if (/^3\d{9}$/.test(cel)) {
+    $("telefono").value = cel;
+    $("telefono").dispatchEvent(new Event("input"));
+  }
+
   // Cumpleaños: día, mes y año separados (evita confundir día/mes)
   $("dia").addEventListener("input", function (e) {
     e.target.value = digits(e.target.value).slice(0, 2);
