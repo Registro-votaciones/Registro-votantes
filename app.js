@@ -15,7 +15,7 @@
   $("politica").textContent =
     "Responsable: " + (C.RESPONSABLE || "el organizador") + ". " +
     "En cumplimiento de la Ley 1581 de 2012 y el Decreto 1377 de 2013, tus datos (nombre, cédula, " +
-    "cumpleaños, celular, dirección, ciudad, ubicación si la compartes, puesto de votación y gustos musicales) se usarán únicamente para " +
+    "cumpleaños, celular, dirección, ciudad, ubicación si la compartes, vínculo con quien te invitó, lugar de votación y gustos musicales) se usarán únicamente para " +
     "contactarte, informarte sobre actividades y hacer acompañamiento hasta el día de las elecciones. " +
     "No se venderán ni se compartirán con terceros. Como titular puedes conocer, actualizar, rectificar " +
     "o pedir que se borren tus datos, y revocar esta autorización en cualquier momento escribiendo a " +
@@ -24,7 +24,7 @@
   // ---------- Referido por (link con ?ref=Nombre) ----------
   var params = new URLSearchParams(location.search);
   var ref = (params.get("ref") || "").trim().slice(0, 60);
-  if (ref) { $("ref").hidden = false; $("ref").textContent = "Te invitó: " + ref; }
+  if (ref) { $("ref").hidden = false; $("ref").textContent = "Te invitó: " + ref; $("vinculoRef").textContent = ref; }
 
   // ---------- Máscaras para escribir rápido ----------
   function digits(s) { return (s || "").replace(/\D/g, ""); }
@@ -60,6 +60,56 @@
     $("generoOtro").hidden = !otro;
     if (otro) $("generoOtro").focus();
   });
+
+  // ---------- Lugar de votación: el departamento sale solo del municipio ----------
+  var L = window.Lugares;
+  var lugar = null; // { municipio, departamento }
+  $("departamento").innerHTML = '<option value="">Elige uno</option>' +
+    L.departamentos.map(function (d) { return "<option>" + d + "</option>"; }).join("");
+
+  function resolverLugar() {
+    var txt = $("ciudad").value.trim();
+    var r = txt.length >= 3 ? L.buscar(txt, $("campoDepto").hidden ? "" : $("departamento").value) : null;
+    var antes = lugar && lugar.municipio;
+    lugar = r && r.municipio ? r : null;
+    $("depHint").hidden = !lugar;
+    if (lugar) $("depHint").textContent = "✓ " + (lugar.municipio === lugar.departamento ? lugar.municipio : lugar.municipio + ", " + lugar.departamento);
+    if (!antes || !lugar || antes !== lugar.municipio) pintarLocalidad();
+  }
+  // Solo se pregunta el departamento si el municipio se repite o no está en la lista
+  function pedirDepartamento() {
+    var txt = $("ciudad").value.trim();
+    $("campoDepto").hidden = txt.length < 3 || !!L.buscar(txt, "") && !!L.buscar(txt, "").municipio;
+    resolverLugar();
+  }
+  function pintarLocalidad() {
+    var lista = lugar && L.localidades(lugar.municipio);
+    $("localidadLista").hidden = !lista;
+    $("localidad").hidden = !!lista;
+    $("locHint").hidden = !!lista;
+    if (lista) {
+      $("localidadLista").innerHTML = '<option value="">Elige una</option>' +
+        lista.map(function (x) { return "<option>" + x + "</option>"; }).join("");
+    }
+  }
+  // La ubicación del celular también puede traer la localidad
+  window.elegirLocalidad = function (nombres) {
+    var lista = lugar && L.localidades(lugar.municipio);
+    if (!lista) return;
+    (nombres || []).some(function (n) {
+      var k = L.norm(n).replace(/^localidad( de)? /, "");
+      var x = k && lista.filter(function (y) { return L.norm(y) === k; })[0];
+      if (x) $("localidadLista").value = x;
+      return !!x;
+    });
+  };
+  function localidadElegida() {
+    if (!$("localidadLista").hidden) return $("localidadLista").value;
+    return $("localidad").value.trim() || "No aplica";
+  }
+  $("ciudad").addEventListener("input", function () { $("campoDepto").hidden = true; $("departamento").value = ""; resolverLugar(); });
+  $("ciudad").addEventListener("change", pedirDepartamento);
+  $("departamento").addEventListener("change", resolverLugar);
 
   // ---------- Dirección (ubicación + partes) ----------
   if (window.Direccion) window.Direccion.init();
@@ -158,11 +208,15 @@
     telefono: function () { return /^3\d{9}$/.test(digits($("telefono").value)); },
     cumpleanos: function () { return !!parseFecha(); },
     direccion: function () { return $("direccion").value.trim().length >= 5; },
+    vinculo: function () { return !!$("vinculo").value; },
     ciudad: function () { return $("ciudad").value.trim().length >= 3; },
+    departamento: function () { return !!lugar || !!$("departamento").value; },
+    localidad: function () { return $("localidadLista").hidden || !!$("localidadLista").value; },
     genero: function () { return !!$("genero").value; }
   };
 
   function validar() {
+    if (!lugar) pedirDepartamento();
     var primero = null;
     Object.keys(checks).forEach(function (k) {
       var ok = checks[k]();
@@ -178,7 +232,7 @@
     return !primero;
   }
 
-  var camposDe = { cumpleanos: ["dia", "mes", "anio"] };
+  var camposDe = { cumpleanos: ["dia", "mes", "anio"], localidad: ["localidadLista"] };
   Object.keys(checks).forEach(function (k) {
     (camposDe[k] || [k]).forEach(function (id) {
       var el = $(id);
@@ -215,11 +269,14 @@
       telefono: digits($("telefono").value),
       cumpleanos: parseFecha(),
       direccion: window.Direccion ? window.Direccion.ordenar($("direccion").value) : $("direccion").value.trim(),
-      ciudad: titleCase(dir.ciudad || $("ciudad").value),
+      vinculo: $("vinculo").value,
+      ciudad: lugar ? lugar.municipio : titleCase($("ciudad").value),
+      departamento: lugar ? lugar.departamento : $("departamento").value,
+      localidad: localidadElegida(),
       lat: dir.lat || "",
       lng: dir.lng || "",
       puesto: $("puesto").value.trim() || "Por consultar",
-      mesa: $("mesa").value,
+      mesa: $("mesa").value || "Por consultar",
       genero: genero,
       referido: ref,
       autoriza: true,
@@ -258,7 +315,10 @@
 
   $("otro").addEventListener("click", function () {
     if (window.Direccion) window.Direccion.guardar();
+    // La siguiente persona casi siempre vota en el mismo municipio: se deja escrito
+    var mismo = $("ciudad").value;
     form.reset();
+    $("ciudad").value = mismo; lugar = null; pedirDepartamento();
     if (window.Direccion) window.Direccion.reiniciar();
     $("generoOtro").hidden = true;
     $("scanHint").innerHTML = TXT_SCAN;
