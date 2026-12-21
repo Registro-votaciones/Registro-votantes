@@ -69,8 +69,6 @@
   .fecha input { flex: 0 0 4.2em; text-align: center; }
   .fecha select { flex: 1; }
   .fecha input.anio { flex: 0 0 5.6em; }
-  .btn-wa { background: #25d366; color: #fff; }
-  .btn-wa:hover { background: #1ebe5a; }
   .btn-scan:hover { background: var(--ok); filter: brightness(.95); }
   .thanks { background: var(--soft); border-radius: 12px; padding: 12px; margin-bottom: 14px; font-size: .95rem; }
   details { font-size: .85rem; color: var(--muted); margin-top: 8px; }
@@ -186,19 +184,6 @@
       <div class="err">Elige la localidad.</div>
     </div>
 
-    <div class="field" data-f="puesto">
-      <label for="puesto">Puesto de votación <span class="hint">(si no lo sabes, consúltalo abajo o déjalo vacío)</span></label>
-      <input id="puesto" name="puesto" placeholder="Ej: Colegio San José">
-      <button type="button" class="btn btn-wa btn-sec" id="consultarWa" hidden>Consultar mi puesto por WhatsApp (Registraduría)</button>
-      <div class="hint" id="puestoHint" style="margin-top:6px" hidden></div>
-      <button type="button" class="btn btn-sec" id="consultar" hidden>Consultar mi puesto en la página de la Registraduría</button>
-    </div>
-
-    <div class="field" data-f="mesa">
-      <label for="mesa">Mesa <span class="hint">(si no la sabes, déjala vacía)</span></label>
-      <input id="mesa" name="mesa" inputmode="numeric" maxlength="4" placeholder="Ej: 12">
-    </div>
-
     <div class="field" data-f="genero">
       <label for="genero">Género musical favorito</label>
       <select id="genero" name="genero" required>
@@ -242,10 +227,10 @@
   </div>
 </main>
 
-<script src="config.js?v=20261221"></script>
-<script src="escaner.js?v=20261221"></script>
-<script src="lugares.js?v=20261221"></script>
-<script src="direccion.js?v=20261221"></script>
-<script src="app.js?v=20261221"></script>
+<script src="config.js?v=20261221b"></script>
+<script src="escaner.js?v=20261221b"></script>
+<script src="lugares.js?v=20261221b"></script>
+<script src="direccion.js?v=20261221b"></script>
+<script src="app.js?v=20261221b"></script>
 </body>
 </html>

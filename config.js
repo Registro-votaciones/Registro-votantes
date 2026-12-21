@@ -21,13 +21,12 @@ window.APP_CONFIG = {
   RESPONSABLE: "Votantes",
   CONTACTO: "el WhatsApp 321 425 3324",
 
-  // Enlace oficial de la Registraduría para consultar el puesto de votación.
-  // La Registraduría solo la habilita en temporada electoral (en nov-2026
-  // https://wsp.registraduria.gov.co/censo/consultar/ da error 404).
-  // Déjalo vacío para ocultar el botón; ponlo de nuevo cuando vuelva a funcionar.
-  URL_CONSULTA_PUESTO: "",
+  // Página oficial de la Registraduría para consultar puesto y mesa con la cédula.
+  // La abre consultar.html (el botón "Consultar puesto" de la hoja). Solo funciona en
+  // temporada electoral; si la Registraduría cambia la dirección, se cambia aquí.
+  URL_CONSULTA_PUESTO: "https://eleccionescolombia.registraduria.gov.co/identificacion",
 
-  // Chat oficial de WhatsApp de la Registraduría (consulta de puesto con la cédula).
-  // Número publicado en febrero de 2026; déjalo vacío para ocultar el botón.
+  // Chat de WhatsApp de la Registraduría, como segunda opción en consultar.html.
+  // Déjalo vacío para ocultarlo.
   WHATSAPP_PUESTO: "573102579432",
 };
