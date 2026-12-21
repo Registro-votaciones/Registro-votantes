@@ -56,6 +56,6 @@ jobs:
         run: |
           respuesta=$(curl -sSL --retry 3 --max-time 120 "https://script.google.com/macros/s/$DEPLOYMENT_ID/exec")
           case "$respuesta" in
-            *"Botones de consulta: OK"*) echo "Botones listos" ;;
+            *"Botones de consulta: OK"*) echo "$respuesta" ;;
             *) echo "::error::La hoja no confirmó los botones de consulta"; exit 1 ;;
           esac
