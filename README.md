@@ -19,7 +19,7 @@ en la pestaña **Registros** si existe, o si no en la primera pestaña. Una fila
   "Teléfono" o "Celular"; "Municipio" o "Ciudad"). La lista completa está en `CAMPOS`.
 - Cada registro nuevo va en la primera fila vacía debajo de los títulos (sin documento ni nombre). Si hay columna **#**,
   respeta el número que ya tiene la fila y, cuando se acaban las filas numeradas, sigue la numeración.
-- Si a tu hoja le falta una columna (por ejemplo "Consultar puesto"), la agrega en la fila de títulos, después de la última, para no perder el dato.
+- Si a tu hoja le falta una columna (por ejemplo "Dirección"), la agrega en la fila de títulos, después de la última, para no perder el dato.
   Las columnas que el formulario no pregunta (vínculo, departamento, localidad) quedan vacías para llenarlas a mano.
 - Si la cédula ya está, actualiza esa fila sin borrar lo que ya tenía y sin tocar tus otras columnas (Estado, Notas, etc.).
 - La hoja tiene que ser de Google Sheets (no un archivo .xlsx subido) y la cuenta del Apps Script debe poder editarla.
@@ -122,7 +122,7 @@ Solo se toman celulares colombianos (10 números que empiezan por 3; quita +57 y
 Solo dos cuadros: **Dirección** y **Ciudad o municipio**.
 
 - **Sugerencias del celular:** al tocar el cuadro, el iPhone o Android sugiere las direcciones que la persona tiene guardadas (su contacto, Autorrelleno). El municipio sugiere todos los de Colombia y el departamento sale solo (`lugares.js`, datos del DANE).
-- **Lugar de votación:** la persona escribe el municipio donde vota. En Bogotá, Barranquilla, Cartagena y Santa Marta elige la localidad de una lista; en los demás es opcional y vacía queda "No aplica". Si no sabe puesto o mesa, queda "Por consultar".
+- **Lugar de votación:** la persona escribe el municipio donde vota. En Bogotá, Barranquilla, Cartagena y Santa Marta elige la localidad de una lista; en los demás es opcional y vacía queda "No aplica". El puesto y la mesa no se preguntan: se consultan desde la hoja.
 - **📍 Estoy en mi casa: llenar con mi ubicación:** con el GPS llena la calle o carrera y la ciudad (el número de la casa solo si el mapa lo tiene) y guarda las coordenadas. En la hoja aparece la columna **Ubicación (mapa)** con un link a Google Maps. Usa el servicio gratuito de OpenStreetMap (Nominatim), que admite un uso moderado.
 - **Queda bien escrita:** "cra 7 no 12 45" se guarda como "Carrera 7 # 12-45".
 - **Misma casa:** al tocar "Registrar a otra persona" aparece un botón para repetir la dirección anterior.
@@ -131,11 +131,20 @@ Solo dos cuadros: **Dirección** y **Ciudad o municipio**.
 >
 > Para las columnas nuevas (Ciudad y Ubicación) hay que pegar el `Codigo.gs` nuevo y publicar una **nueva versión**.
 
-## Sobre el autocompletado con la cédula
+## Consultar el puesto desde la hoja
 
-La consulta de puesto de votación de la Registraduría tiene captcha y no existe una API pública,
-así que no se puede llenar el puesto automáticamente de forma confiable ni legal.
-El formulario trae un botón que copia la cédula y abre la consulta oficial para que la persona lo vea en segundos.
+El formulario no pregunta puesto ni mesa. En la hoja, la casilla **PUESTO** de cada persona con cédula y sin puesto
+trae el botón **🔎 Consultar puesto**, que abre `consultar.html` con esa cédula:
+
+1. Toca **Copiar cédula y abrir la Registraduría**.
+2. Pega la cédula en la página oficial y consulta.
+3. Vuelve a la hoja y escribe el puesto encima del botón (el botón desaparece) y la mesa al lado.
+
+- La Registraduría solo habilita la consulta en temporada electoral. Si cambia la dirección, se actualiza
+  `URL_CONSULTA_PUESTO` en `config.js` y todos los botones quedan al día.
+- Los botones que falten (por ejemplo, de personas agregadas a mano) se ponen solos con cada registro nuevo
+  y cada vez que se publica el Apps Script.
+- No se llena solo: la consulta oficial no tiene una API pública para hacerlo de forma automática.
 
 ## Lectura de la cédula
 

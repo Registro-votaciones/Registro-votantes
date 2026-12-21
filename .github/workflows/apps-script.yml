@@ -50,3 +50,12 @@ jobs:
           printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > .clasp.json
           clasp push --force
           clasp deploy --deploymentId "$DEPLOYMENT_ID" --description "GitHub ${GITHUB_SHA::7}"
+
+      - name: Poner en la hoja los botones de consulta que falten
+        if: steps.listo.outputs.ok == 'true'
+        run: |
+          respuesta=$(curl -sSL --retry 3 --max-time 120 "https://script.google.com/macros/s/$DEPLOYMENT_ID/exec")
+          case "$respuesta" in
+            *"Botones de consulta: OK"*) echo "Botones listos" ;;
+            *) echo "::error::La hoja no confirmó los botones de consulta"; exit 1 ;;
+          esac

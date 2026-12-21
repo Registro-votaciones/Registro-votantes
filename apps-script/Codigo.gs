@@ -33,7 +33,6 @@ var CAMPOS = [
   { id: 'referido',   nombres: ['Referido por', 'Referido', 'Referente', 'Líder', 'Quién lo trajo'] },
   { id: 'autoriza',   nombres: ['Autoriza datos', 'Autorización', 'Autoriza tratamiento de datos', 'Habeas data'] },
   { id: 'actualizado', nombres: ['Última actualización', 'Actualización', 'Actualizado'], formato: 'dd/mm/yyyy hh:mm' },
-  { id: 'link',       nombres: ['Consultar puesto'] },
   { id: 'ciudad',     nombres: ['Ciudad', 'Municipio', 'Ciudad o municipio', 'Ciudad de residencia'] },
   { id: 'ubicacion',  nombres: ['Ubicación (mapa)', 'Ubicación mapa', 'Ubicación', 'Mapa'] }
 ];
@@ -45,11 +44,13 @@ var FILAS_BUSCAR_ENCABEZADO = 25;
 var COLUMNAS = [
   'Fecha de registro', 'Cédula', 'Nombres y apellidos', 'Celular', 'Cumpleaños',
   'Dirección', 'Puesto de votación', 'Mesa', 'Género musical', 'Referido por',
-  'Autoriza datos', 'Última actualización', 'Estado de seguimiento', 'Notas', 'Consultar puesto',
+  'Autoriza datos', 'Última actualización', 'Estado de seguimiento', 'Notas',
   'Ciudad', 'Ubicación (mapa)', 'Vínculo con el responsable', 'Departamento', 'Localidad'
 ];
-// Chat oficial de WhatsApp de la Registraduría para consultar el puesto con la cédula
-var WHATSAPP_PUESTO = '573102579432';
+// Página que abre el botón de la casilla del puesto: copia la cédula y lleva a la consulta
+// oficial. La dirección de la Registraduría se cambia en config.js, no aquí.
+var PAGINA_CONSULTA = 'https://registro-votaciones.github.io/Registro-votantes/consultar.html';
+var TEXTO_BOTON = '🔎 Consultar puesto';
 
 function doPost(e) {
   var lock = LockService.getScriptLock();
@@ -63,20 +64,17 @@ function doPost(e) {
     if (!/^\d{6,10}$/.test(cedula)) return respuesta({ ok: false, error: 'Cédula no válida.' });
     if (!/^3\d{9}$/.test(telefono)) return respuesta({ ok: false, error: 'Celular no válido.' });
     if (d.autoriza !== true) return respuesta({ ok: false, error: 'Falta la autorización de datos.' });
-    if (!limpio(d.nombre) || !limpio(d.puesto)) return respuesta({ ok: false, error: 'Faltan datos.' });
+    if (!limpio(d.nombre)) return respuesta({ ok: false, error: 'Faltan datos.' });
 
     var hoja = obtenerHoja();
     var cols = columnas(hoja);
     var ahora = new Date();
-    var puesto = limpio(d.puesto);
     var valores = {
       cedula: "'" + cedula,
       nombre: limpio(d.nombre),
       telefono: "'" + telefono,
       cumpleanos: limpio(d.cumpleanos),
       direccion: limpio(d.direccion),
-      puesto: puesto,
-      mesa: limpio(d.mesa),
       genero: limpio(d.genero),
       referido: limpio(d.referido),
       autoriza: 'Sí',
@@ -95,8 +93,9 @@ function doPost(e) {
     }
     escribir(hoja, cols, fila, valores, actualizado);
     ponerNumero(hoja, cols, fila);
-    ponerLink(hoja, cols, fila, cedula, String(hoja.getRange(fila, cols.puesto).getValue()).trim());
     ponerUbicacion(hoja, cols, fila, d);
+    // El registro ya quedó guardado: un fallo con los botones no debe mostrarle error a la persona
+    try { ponerBotones(hoja, cols); } catch (err) { console.error(err); }
     return respuesta({ ok: true, actualizado: actualizado });
   } catch (err) {
     return respuesta({ ok: false, error: 'Error guardando: ' + err.message });
@@ -105,8 +104,21 @@ function doPost(e) {
   }
 }
 
+// Al abrir la URL /exec se ponen los botones que falten (GitHub la abre después de publicar).
+// Es pública: no debe mostrar ningún dato de la hoja.
 function doGet() {
-  return ContentService.createTextOutput('El formulario está conectado correctamente.');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var hoja = obtenerHoja();
+    ponerBotones(hoja, columnas(hoja));
+    return ContentService.createTextOutput('El formulario está conectado correctamente. Botones de consulta: OK');
+  } catch (err) {
+    console.error(err);
+    return ContentService.createTextOutput('No se pudieron poner los botones de consulta. Revisa las ejecuciones en Apps Script.');
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function obtenerLibro() {
@@ -223,21 +235,31 @@ function escribir(hoja, cols, fila, valores, actualizando) {
     if (!(c.id in valores)) return;
     if (actualizando && valores[c.id] === '') return;
     var celda = hoja.getRange(fila, cols[c.id]);
-    // "Por consultar" o "No aplica" tampoco reemplazan un dato real que ya estaba
-    if (actualizando && /^(Por consultar|No aplica)$/.test(valores[c.id]) && String(celda.getValue()).trim() !== '') return;
+    // "No aplica" tampoco reemplaza un dato real que ya estaba
+    if (actualizando && /^No aplica$/.test(valores[c.id]) && String(celda.getValue()).trim() !== '') return;
     celda.setValue(valores[c.id]);
     if (c.formato) celda.setNumberFormat(c.formato);
   });
 }
 
-// En los registros sin puesto deja un link de un toque que abre el WhatsApp de la
-// Registraduría con la cédula ya escrita: solo hay que darle Enviar.
-function ponerLink(hoja, cols, fila, cedula, puesto) {
-  var celda = hoja.getRange(fila, cols.link);
-  if (!puesto || puesto === 'Por consultar') {
-    celda.setFormula('=HYPERLINK("https://wa.me/' + WHATSAPP_PUESTO + '?text=' + cedula + '","📲 Consultar")');
-  } else {
-    celda.clearContent();
+// En la casilla del puesto de cada persona con cédula y sin puesto deja un botón (link) para
+// consultarlo. Al escribir el puesto encima, el botón desaparece. Toma la cédula de la misma
+// fila, así que sigue bien si la hoja se ordena o la cédula se corrige.
+function ponerBotones(hoja, cols) {
+  var desde = cols.fila + 1;
+  var n = hoja.getLastRow() - cols.fila;
+  if (n < 1) return;
+  var cedulas = hoja.getRange(desde, cols.cedula, n, 1).getValues();
+  var puestos = hoja.getRange(desde, cols.puesto, n, 1);
+  var valores = puestos.getValues();
+  var formulas = puestos.getFormulas();
+  for (var i = 0; i < n; i++) {
+    if (!/^\d{6,10}$/.test(String(cedulas[i][0]).replace(/\D/g, ''))) continue;
+    if (formulas[i][0]) continue; // ya tiene el botón (o una fórmula tuya)
+    if (!/^(por consultar)?$/i.test(String(valores[i][0]).trim())) continue; // ya tiene puesto
+    var celdaCedula = hoja.getRange(desde + i, cols.cedula).getA1Notation();
+    hoja.getRange(desde + i, cols.puesto)
+      .setFormula('=HYPERLINK("' + PAGINA_CONSULTA + '#"&' + celdaCedula + ',"' + TEXTO_BOTON + '")');
   }
 }
 
@@ -248,21 +270,6 @@ function ponerUbicacion(hoja, cols, fila, d) {
   var celda = hoja.getRange(fila, cols.ubicacion);
   if (hayUbic) celda.setFormula('=HYPERLINK("https://www.google.com/maps?q=' + lat + ',' + lng + '","📍 Ver en el mapa")');
   else celda.clearContent();
-}
-
-/** Ejecútala una vez: pone el link "Consultar" en todos los registros que aún no tienen puesto. */
-function linksPendientes() {
-  var hoja = obtenerHoja();
-  var cols = columnas(hoja);
-  var ultima = hoja.getLastRow();
-  var desde = cols.fila + 1;
-  if (ultima < desde) return;
-  var ced = hoja.getRange(desde, cols.cedula, ultima - desde + 1, 1).getValues();
-  var pue = hoja.getRange(desde, cols.puesto, ultima - desde + 1, 1).getValues();
-  for (var i = 0; i < ced.length; i++) {
-    var c = String(ced[i][0]).replace(/\D/g, '');
-    if (c) ponerLink(hoja, cols, desde + i, c, String(pue[i][0]).trim());
-  }
 }
 
 function buscarCedula(hoja, cols, cedula) {

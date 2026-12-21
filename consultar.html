@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Consultar puesto de votación</title>
+<style>
+  :root { --bg: #f3f5f9; --card: #fff; --text: #111827; --muted: #6b7280; --primary: #1d4ed8; --soft: #eef2ff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0b1020; --card: #141b2d; --text: #f3f4f6; --muted: #9ca3af; --primary: #3b82f6; --soft: #1e293b; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 480px; margin: 0 auto; padding: 24px 16px; }
+  h1 { font-size: 1.4rem; margin: 0 0 16px; }
+  .card { background: var(--card); border-radius: 16px; padding: 18px 16px; }
+  .cedula { font-size: 2rem; font-weight: 700; text-align: center; margin: 0 0 14px; user-select: all; -webkit-user-select: all; }
+  .btn { display: block; width: 100%; border-radius: 12px; padding: 14px; font-size: 1.05rem; font-weight: 700; text-align: center; text-decoration: none; background: var(--primary); color: #fff; }
+  .sec { margin-top: 10px; background: var(--soft); color: var(--primary); font-size: .95rem; }
+  ol { padding-left: 1.3em; margin: 18px 0 0; }
+  li { margin-bottom: 6px; }
+  .nota { color: var(--muted); font-size: .88rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Consultar puesto de votación</h1>
+  <div class="card" id="falta" hidden>Falta la cédula. Abre esta página desde el botón "Consultar puesto" de la hoja.</div>
+  <div class="card" id="listo" hidden>
+    <p class="cedula" id="cedula"></p>
+    <a class="btn" id="abrir" target="_blank" rel="noopener noreferrer">Copiar cédula y abrir la Registraduría</a>
+    <a class="btn sec" id="wa" target="_blank" rel="noopener noreferrer" hidden>Probar por WhatsApp</a>
+    <ol>
+      <li>Pega la cédula en la página de la Registraduría y consulta.</li>
+      <li>Vuelve a la hoja y escribe el puesto encima del botón, y la mesa al lado.</li>
+    </ol>
+    <p class="nota">Si la página no abre, la Registraduría todavía no ha habilitado la consulta. Solo funciona en temporada electoral.</p>
+  </div>
+</main>
+<script src="config.js?v=20261221b"></script>
+<script>
+(function () {
+  "use strict";
+  var C = window.APP_CONFIG || {};
+  var $ = function (id) { return document.getElementById(id); };
+  // La cédula viene después del # para que no viaje a ningún servidor
+  function mostrar() {
+    var ced = location.hash.replace(/\D/g, "");
+    var ok = /^\d{6,10}$/.test(ced);
+    $("listo").hidden = !ok;
+    $("falta").hidden = ok;
+    if (!ok) return;
+    $("cedula").textContent = ced;
+    $("abrir").href = C.URL_CONSULTA_PUESTO;
+    $("wa").hidden = !C.WHATSAPP_PUESTO;
+    $("wa").href = "https://wa.me/" + C.WHATSAPP_PUESTO + "?text=" + ced;
+  }
+  $("abrir").addEventListener("click", function () {
+    if (navigator.clipboard) navigator.clipboard.writeText($("cedula").textContent).catch(function () {});
+  });
+  window.addEventListener("hashchange", mostrar);
+  mostrar();
+})();
+</script>
+</body>
+</html>

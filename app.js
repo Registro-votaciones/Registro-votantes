@@ -30,7 +30,6 @@
   function digits(s) { return (s || "").replace(/\D/g, ""); }
 
   $("cedula").addEventListener("input", function (e) { e.target.value = digits(e.target.value).slice(0, 10); });
-  $("mesa").addEventListener("input", function (e) { e.target.value = digits(e.target.value).slice(0, 4); });
 
   $("telefono").addEventListener("input", function (e) {
     var d = digits(e.target.value);
@@ -113,31 +112,6 @@
 
   // ---------- Dirección (ubicación + partes) ----------
   if (window.Direccion) window.Direccion.init();
-
-  // ---------- Consultar puesto de votación ----------
-  function copiarCedula() {
-    var ced = digits($("cedula").value);
-    if (ced && navigator.clipboard) navigator.clipboard.writeText(ced).catch(function () {});
-    return ced;
-  }
-  if (C.WHATSAPP_PUESTO) $("consultarWa").hidden = false;
-  if (C.URL_CONSULTA_PUESTO) $("consultar").hidden = false;
-  $("consultarWa").addEventListener("click", function () {
-    var ced = copiarCedula();
-    $("puestoHint").hidden = false;
-    $("puestoHint").textContent = ced
-      ? "Se abrirá el chat de la Registraduría con tu cédula ya escrita: solo dale Enviar. Cuando te responda, vuelve aquí y escribe el puesto y la mesa."
-      : "Escribe primero tu cédula arriba para que quede lista en el chat. También puedes dejar el puesto vacío y nosotros lo consultamos.";
-    if (!ced) { $("cedula").focus(); return; }
-    window.open("https://wa.me/" + C.WHATSAPP_PUESTO + "?text=" + encodeURIComponent(ced), "_blank", "noopener");
-  });
-  $("consultar").addEventListener("click", function () {
-    var ced = copiarCedula();
-    $("puestoHint").hidden = false;
-    $("puestoHint").textContent = (ced ? "Copiamos tu cédula. Pégala en la página, " : "Escribe tu cédula en la página, ") +
-      "mira tu puesto y mesa, y vuelve aquí a escribirlos.";
-    window.open(C.URL_CONSULTA_PUESTO, "_blank", "noopener");
-  });
 
   // ---------- Escanear cédula ----------
   var TXT_SCAN = $("scanHint").innerHTML;
@@ -275,8 +249,7 @@
       localidad: localidadElegida(),
       lat: dir.lat || "",
       lng: dir.lng || "",
-      puesto: $("puesto").value.trim() || "Por consultar",
-      mesa: $("mesa").value || "Por consultar",
+      puesto: "Por consultar", // no se pregunta: el equipo lo consulta desde la hoja
       genero: genero,
       referido: ref,
       autoriza: true,
@@ -322,7 +295,6 @@
     if (window.Direccion) window.Direccion.reiniciar();
     $("generoOtro").hidden = true;
     $("scanHint").innerHTML = TXT_SCAN;
-    $("puestoHint").hidden = true;
     $("msg").className = "msg";
     $("done").style.display = "none";
     form.style.display = "block";
