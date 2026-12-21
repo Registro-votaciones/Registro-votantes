@@ -14,9 +14,13 @@ Si una cédula ya está registrada, se actualiza esa fila en lugar de duplicarla
 Los registros llegan a **tu hoja de Google de siempre** (su ID está en `ID_HOJA`, arriba de `apps-script/Codigo.gs`),
 en la pestaña **Registros** si existe, o si no en la primera pestaña. Una fila por persona.
 
-- El script **no depende del orden de tus columnas**: busca cada dato por el nombre del encabezado de la fila 1
-  (por ejemplo "Cédula", "CC" o "Documento"; "Celular" o "Teléfono"; "Ciudad" o "Municipio"). La lista completa está en `CAMPOS`.
-- Si a tu hoja le falta una columna (por ejemplo "Consultar puesto"), la agrega al final con ese nombre para no perder el dato.
+- El script **no depende del orden de tus columnas ni de la fila de los títulos**: busca la fila de títulos
+  entre las primeras 25 filas y ubica cada dato por su nombre (por ejemplo "Número de documento", "Cédula" o "CC";
+  "Teléfono" o "Celular"; "Municipio" o "Ciudad"). La lista completa está en `CAMPOS`.
+- Cada registro nuevo va en la primera fila vacía debajo de los títulos (sin documento ni nombre). Si hay columna **#**,
+  respeta el número que ya tiene la fila y, cuando se acaban las filas numeradas, sigue la numeración.
+- Si a tu hoja le falta una columna (por ejemplo "Consultar puesto"), la agrega en la fila de títulos, después de la última, para no perder el dato.
+  Las columnas que el formulario no pregunta (vínculo, departamento, localidad) quedan vacías para llenarlas a mano.
 - Si la cédula ya está, actualiza esa fila sin borrar lo que ya tenía y sin tocar tus otras columnas (Estado, Notas, etc.).
 - La hoja tiene que ser de Google Sheets (no un archivo .xlsx subido) y la cuenta del Apps Script debe poder editarla.
 - Para revisar cómo quedó todo emparejado: en Apps Script ejecuta `prepararHoja` y mira el Registro de ejecución.

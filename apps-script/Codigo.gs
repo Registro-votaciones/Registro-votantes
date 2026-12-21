@@ -1,9 +1,10 @@
 /**
  * Backend del formulario de registro.
  * Escribe en la hoja de Google que indica ID_HOJA (tu hoja de siempre).
- * No depende del orden de las columnas: busca cada dato por el nombre del
- * encabezado de la fila 1 (ver CAMPOS). Si a la hoja le falta alguna columna,
- * la agrega al final con su nombre para no perder el dato.
+ * No depende del orden de las columnas ni de en qué fila están los títulos: busca
+ * la fila de encabezados entre las primeras filas y ubica cada dato por su nombre
+ * (ver CAMPOS). Si a la hoja le falta alguna columna, la agrega al final de esa
+ * fila con su nombre para no perder el dato.
  * Si la cédula ya existe, actualiza esa fila en lugar de duplicarla y solo
  * toca las columnas del formulario (Estado, Notas, etc. no se modifican).
  */
@@ -18,10 +19,10 @@ var HOJA = 'Registros';
 // (no importan mayúsculas, tildes ni signos). El primero es el que se usa si hay que crear la columna.
 var CAMPOS = [
   { id: 'fecha',      nombres: ['Fecha de registro', 'Fecha', 'Fecha registro', 'Fecha de inscripción'], formato: 'dd/mm/yyyy hh:mm' },
-  { id: 'cedula',     nombres: ['Cédula', 'Cedula', 'CC', 'C.C.', 'No. cédula', 'Número de cédula', 'Cédula de ciudadanía', 'Documento', 'Número de documento', 'Identificación'] },
+  { id: 'cedula',     nombres: ['Número de documento', 'Cédula', 'Cedula', 'CC', 'C.C.', 'No. cédula', 'Número de cédula', 'Cédula de ciudadanía', 'Documento', 'Número de documento', 'Identificación'] },
   { id: 'nombre',     nombres: ['Nombres y apellidos', 'Nombre', 'Nombres', 'Nombre completo', 'Nombre y apellido', 'Nombres completos'] },
   { id: 'telefono',   nombres: ['Celular', 'Teléfono', 'Telefono', 'Cel', 'Número de celular', 'Número celular', 'Móvil', 'WhatsApp', 'Contacto'] },
-  { id: 'cumpleanos', nombres: ['Cumpleaños', 'Fecha de nacimiento', 'Nacimiento', 'Fecha de cumpleaños'] },
+  { id: 'cumpleanos', nombres: ['Cumpleaños', 'Fecha de cumpleaños', 'Fecha de nacimiento', 'Nacimiento'] },
   { id: 'direccion',  nombres: ['Dirección', 'Direccion', 'Dirección de residencia', 'Residencia'] },
   { id: 'puesto',     nombres: ['Puesto de votación', 'Puesto', 'Lugar de votación', 'Puesto votación'] },
   { id: 'mesa',       nombres: ['Mesa', 'Mesa de votación', 'No. mesa'] },
@@ -33,6 +34,10 @@ var CAMPOS = [
   { id: 'ciudad',     nombres: ['Ciudad', 'Municipio', 'Ciudad o municipio', 'Ciudad de residencia'] },
   { id: 'ubicacion',  nombres: ['Ubicación (mapa)', 'Ubicación mapa', 'Ubicación', 'Mapa'] }
 ];
+// Columna con el número de la fila ("#"): se llena sola si está vacía.
+var NOMBRES_NUMERO = ['#', 'No.', 'No', 'Nº', 'N°', 'Número', 'Item', 'Consecutivo'];
+// Cuántas filas de arriba se revisan buscando los títulos.
+var FILAS_BUSCAR_ENCABEZADO = 25;
 // Encabezados para una hoja nueva o vacía (incluye las columnas libres para el equipo).
 var COLUMNAS = [
   'Fecha de registro', 'Cédula', 'Nombres y apellidos', 'Celular', 'Cumpleaños',
@@ -79,10 +84,11 @@ function doPost(e) {
     var fila = buscarCedula(hoja, cols, cedula);
     var actualizado = !!fila;
     if (!fila) {
-      fila = hoja.getLastRow() + 1;
+      fila = filaLibre(hoja, cols);
       valores.fecha = ahora; // en una actualización se conserva la fecha original
     }
     escribir(hoja, cols, fila, valores, actualizado);
+    ponerNumero(hoja, cols, fila);
     ponerLink(hoja, cols, fila, cedula, puesto);
     ponerUbicacion(hoja, cols, fila, d);
     return respuesta({ ok: true, actualizado: actualizado });
@@ -135,28 +141,73 @@ function normalizar(t) {
     .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
-// Devuelve { idCampo: númeroDeColumna } leyendo la fila 1. Las columnas que falten se agregan al final.
+// Busca la fila de títulos entre las primeras filas (la que más nombres de CAMPOS tenga)
+// y devuelve { fila: filaDeTitulos, numero: columna "#", idCampo: columna, ... }.
+// Las columnas que falten se agregan en esa fila, después del último título.
 function columnas(hoja) {
   var ancho = Math.max(hoja.getLastColumn(), 1);
-  var encabezados = hoja.getRange(1, 1, 1, ancho).getValues()[0].map(normalizar);
-  var cols = {};
+  var alto = Math.max(Math.min(hoja.getLastRow(), FILAS_BUSCAR_ENCABEZADO), 1);
+  var arriba = hoja.getRange(1, 1, alto, ancho).getValues();
+  var conocidos = {};
+  CAMPOS.forEach(function (c) { c.nombres.forEach(function (n) { conocidos[normalizar(n)] = true; }); });
+  var filaTit = 1, mejor = 0;
+  for (var r = 0; r < arriba.length; r++) {
+    var aciertos = arriba[r].filter(function (v) { return conocidos[normalizar(v)]; }).length;
+    if (aciertos > mejor) { mejor = aciertos; filaTit = r + 1; }
+  }
+  var encabezados = (arriba[filaTit - 1] || []).map(normalizar);
+  var cols = { fila: filaTit, numero: 0 };
+  NOMBRES_NUMERO.forEach(function (n) {
+    if (!normalizar(n)) return; // "#" se busca abajo, tal cual
+    var pos = encabezados.indexOf(normalizar(n));
+    if (!cols.numero && pos >= 0) cols.numero = pos + 1;
+  });
+  (arriba[filaTit - 1] || []).forEach(function (v, i) {
+    if (!cols.numero && String(v).trim() === '#') cols.numero = i + 1;
+  });
   CAMPOS.forEach(function (c) {
     for (var i = 0; i < c.nombres.length && !cols[c.id]; i++) {
       var pos = encabezados.indexOf(normalizar(c.nombres[i]));
       if (pos >= 0 && !esUsada(cols, pos + 1)) cols[c.id] = pos + 1;
     }
   });
+  var ultimaTit = 0;
+  (arriba[filaTit - 1] || []).forEach(function (v, i) { if (String(v).trim() !== '') ultimaTit = i + 1; });
   CAMPOS.forEach(function (c) {
     if (cols[c.id]) return;
-    var nueva = hoja.getLastColumn() + 1;
-    hoja.getRange(1, nueva).setValue(c.nombres[0]).setFontWeight('bold');
-    cols[c.id] = nueva;
+    ultimaTit++;
+    hoja.getRange(filaTit, ultimaTit).setValue(c.nombres[0]).setFontWeight('bold');
+    cols[c.id] = ultimaTit;
   });
   return cols;
 }
 
+// Primera fila debajo de los títulos sin cédula ni nombre (respeta las filas ya numeradas).
+function filaLibre(hoja, cols) {
+  var ultima = hoja.getLastRow();
+  var desde = cols.fila + 1;
+  if (ultima >= desde) {
+    var n = ultima - desde + 1;
+    var ced = hoja.getRange(desde, cols.cedula, n, 1).getValues();
+    var nom = hoja.getRange(desde, cols.nombre, n, 1).getValues();
+    for (var i = 0; i < n; i++) {
+      if (String(ced[i][0]).trim() === '' && String(nom[i][0]).trim() === '') return desde + i;
+    }
+  }
+  return Math.max(ultima, cols.fila) + 1;
+}
+
+// Si la columna "#" de esa fila está vacía, sigue la numeración de la fila de arriba.
+function ponerNumero(hoja, cols, fila) {
+  if (!cols.numero) return;
+  var celda = hoja.getRange(fila, cols.numero);
+  if (String(celda.getValue()).trim() !== '') return;
+  var antes = fila > cols.fila + 1 ? Number(hoja.getRange(fila - 1, cols.numero).getValue()) : 0;
+  celda.setValue(isFinite(antes) && antes > 0 ? antes + 1 : fila - cols.fila);
+}
+
 function esUsada(cols, n) {
-  for (var k in cols) if (cols[k] === n) return true;
+  for (var k in cols) if (k !== 'fila' && cols[k] === n) return true;
   return false;
 }
 
@@ -196,21 +247,23 @@ function linksPendientes() {
   var hoja = obtenerHoja();
   var cols = columnas(hoja);
   var ultima = hoja.getLastRow();
-  if (ultima < 2) return;
-  var ced = hoja.getRange(2, cols.cedula, ultima - 1, 1).getValues();
-  var pue = hoja.getRange(2, cols.puesto, ultima - 1, 1).getValues();
+  var desde = cols.fila + 1;
+  if (ultima < desde) return;
+  var ced = hoja.getRange(desde, cols.cedula, ultima - desde + 1, 1).getValues();
+  var pue = hoja.getRange(desde, cols.puesto, ultima - desde + 1, 1).getValues();
   for (var i = 0; i < ced.length; i++) {
     var c = String(ced[i][0]).replace(/\D/g, '');
-    if (c) ponerLink(hoja, cols, i + 2, c, String(pue[i][0]).trim());
+    if (c) ponerLink(hoja, cols, desde + i, c, String(pue[i][0]).trim());
   }
 }
 
 function buscarCedula(hoja, cols, cedula) {
   var ultima = hoja.getLastRow();
-  if (ultima < 2) return 0;
-  var valores = hoja.getRange(2, cols.cedula, ultima - 1, 1).getValues();
+  var desde = cols.fila + 1;
+  if (ultima < desde) return 0;
+  var valores = hoja.getRange(desde, cols.cedula, ultima - desde + 1, 1).getValues();
   for (var i = 0; i < valores.length; i++) {
-    if (String(valores[i][0]).replace(/\D/g, '') === cedula) return i + 2;
+    if (String(valores[i][0]).replace(/\D/g, '') === cedula) return desde + i;
   }
   return 0;
 }
@@ -232,7 +285,8 @@ function respuesta(obj) {
 function prepararHoja() {
   var hoja = obtenerHoja();
   var cols = columnas(hoja);
-  var encabezados = hoja.getRange(1, 1, 1, hoja.getLastColumn()).getValues()[0];
+  var encabezados = hoja.getRange(cols.fila, 1, 1, hoja.getLastColumn()).getValues()[0];
+  Logger.log('Títulos en la fila ' + cols.fila + (cols.numero ? ', numeración "#" en la columna ' + cols.numero : ''));
   CAMPOS.forEach(function (c) {
     Logger.log(c.nombres[0] + ' → columna ' + encabezados[cols[c.id] - 1] + ' (' + cols[c.id] + ')');
   });
