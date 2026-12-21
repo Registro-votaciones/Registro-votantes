@@ -121,7 +121,8 @@ Solo se toman celulares colombianos (10 números que empiezan por 3; quita +57 y
 
 Solo dos cuadros: **Dirección** y **Ciudad o municipio**.
 
-- **Sugerencias del celular:** al tocar el cuadro, el iPhone o Android sugiere las direcciones que la persona tiene guardadas (su contacto, Autorrelleno). La ciudad también sugiere las principales de Colombia.
+- **Sugerencias del celular:** al tocar el cuadro, el iPhone o Android sugiere las direcciones que la persona tiene guardadas (su contacto, Autorrelleno). El municipio sugiere todos los de Colombia y el departamento sale solo (`lugares.js`, datos del DANE).
+- **Lugar de votación:** la persona escribe el municipio donde vota. En Bogotá, Barranquilla, Cartagena y Santa Marta elige la localidad de una lista; en los demás es opcional y vacía queda "No aplica". Si no sabe puesto o mesa, queda "Por consultar".
 - **📍 Estoy en mi casa: llenar con mi ubicación:** con el GPS llena la calle o carrera y la ciudad (el número de la casa solo si el mapa lo tiene) y guarda las coordenadas. En la hoja aparece la columna **Ubicación (mapa)** con un link a Google Maps. Usa el servicio gratuito de OpenStreetMap (Nominatim), que admite un uso moderado.
 - **Queda bien escrita:** "cra 7 no 12 45" se guarda como "Carrera 7 # 12-45".
 - **Misma casa:** al tocar "Registrar a otra persona" aparece un botón para repetir la dirección anterior.

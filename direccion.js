@@ -9,14 +9,6 @@
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
 
-  var CIUDADES = ["Bogotá", "Medellín", "Cali", "Barranquilla", "Cartagena", "Cúcuta", "Bucaramanga",
-    "Soacha", "Soledad", "Bello", "Villavicencio", "Ibagué", "Santa Marta", "Valledupar", "Montería",
-    "Pereira", "Manizales", "Pasto", "Neiva", "Palmira", "Armenia", "Popayán", "Sincelejo", "Itagüí",
-    "Floridablanca", "Envigado", "Tuluá", "Riohacha", "Dosquebradas", "Barrancabermeja", "Tunja",
-    "Girardot", "Florencia", "Yopal", "Quibdó", "Fusagasugá", "Facatativá", "Zipaquirá", "Chía",
-    "Mosquera", "Pitalito", "Garzón", "La Plata", "Sogamoso", "Duitama", "Arauca", "Mocoa",
-    "San Andrés", "Leticia", "Mitú", "Puerto Carreño", "Inírida", "San José del Guaviare"];
-
   var TIPOS = [
     ["Avenida Calle", /^(avenida\s+calle|av\.?\s*calle|ac)$/i],
     ["Avenida Carrera", /^(avenida\s+carrera|av\.?\s*(carrera|cra|kr)|ak)$/i],
@@ -91,7 +83,12 @@
 
   function llenarDesdeMapa(a) {
     var ciudad = a.city || a.town || a.village || a.municipality || a.county || "";
-    if (ciudad) { $("ciudad").value = ciudad; avisar($("ciudad")); }
+    if (ciudad) {
+      var depto = a.state || "", l = window.Lugares && window.Lugares.buscar(ciudad, depto);
+      $("ciudad").value = l && l.municipio ? l.municipio + (window.Lugares.buscar(l.municipio).departamento !== l.departamento ? " (" + l.departamento + ")" : "") : ciudad;
+      avisar($("ciudad"));
+      if (window.elegirLocalidad) window.elegirLocalidad([a.city_district, a.borough, a.suburb, a.district]);
+    }
     var calle = a.road || a.pedestrian || a.footway || "";
     var num = String(a.house_number || "").replace(/^\s*(#|no\.?)\s*/i, "");
     if (calle) {
@@ -112,7 +109,7 @@
   function init() {
     if (!$("direccion") || !$("ubicar")) return;
     TXT_HINT = $("dirHint").textContent;
-    $("ciudades").innerHTML = CIUDADES.map(function (c) { return '<option value="' + c + '">'; }).join("");
+    $("ciudades").innerHTML = (window.Lugares ? window.Lugares.opciones() : []).map(function (c) { return '<option value="' + c + '">'; }).join("");
     $("ubicar").addEventListener("click", usarUbicacion);
     // Al salir del cuadro, deja la dirección bien escrita
     $("direccion").addEventListener("change", function () {

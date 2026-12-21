@@ -141,6 +141,21 @@
       <div class="err">Escribe día, mes y año válidos. Debes ser mayor de edad.</div>
     </div>
 
+    <div class="field" data-f="vinculo">
+      <label for="vinculo">¿Qué eres de <span id="vinculoRef">quien te invitó</span>?</label>
+      <select id="vinculo" name="vinculo" required>
+        <option value="">Elige uno</option>
+        <option>Familiar</option>
+        <option>Amigo(a)</option>
+        <option>Vecino(a)</option>
+        <option>Compañero(a) de trabajo</option>
+        <option>Compañero(a) de estudio</option>
+        <option>Conocido(a)</option>
+        <option>Otro</option>
+      </select>
+      <div class="err">Elige una opción.</div>
+    </div>
+
     <div class="field" data-f="direccion">
       <label for="direccion">Dirección</label>
       <input id="direccion" name="direccion" autocomplete="street-address" placeholder="Ej: Calle 10 # 20-30, apto 201" required>
@@ -151,10 +166,24 @@
     </div>
 
     <div class="field" data-f="ciudad">
-      <label for="ciudad">Ciudad o municipio</label>
+      <label for="ciudad">Municipio donde votas</label>
       <input id="ciudad" name="ciudad" autocomplete="address-level2" autocapitalize="words" placeholder="Ej: Neiva" list="ciudades" required>
       <datalist id="ciudades"></datalist>
-      <div class="err">Escribe tu ciudad o municipio.</div>
+      <div class="hint" id="depHint" style="margin-top:6px" hidden></div>
+      <div class="err">Escribe el municipio y elígelo de la lista.</div>
+    </div>
+
+    <div class="field" data-f="departamento" id="campoDepto" hidden>
+      <label for="departamento">Departamento</label>
+      <select id="departamento" name="departamento"></select>
+      <div class="err">Elige el departamento.</div>
+    </div>
+
+    <div class="field" data-f="localidad">
+      <label for="localidadLista">Localidad <span class="hint" id="locHint">(o comuna, si la sabes)</span></label>
+      <select id="localidadLista" name="localidadLista" hidden></select>
+      <input id="localidad" name="localidad" autocomplete="off" autocapitalize="words" maxlength="60" placeholder="Si no aplica, déjalo vacío">
+      <div class="err">Elige la localidad.</div>
     </div>
 
     <div class="field" data-f="puesto">
@@ -166,7 +195,7 @@
     </div>
 
     <div class="field" data-f="mesa">
-      <label for="mesa">Mesa <span class="hint">(opcional)</span></label>
+      <label for="mesa">Mesa <span class="hint">(si no la sabes, déjala vacía)</span></label>
       <input id="mesa" name="mesa" inputmode="numeric" maxlength="4" placeholder="Ej: 12">
     </div>
 
@@ -213,9 +242,10 @@
   </div>
 </main>
 
-<script src="config.js"></script>
-<script src="escaner.js"></script>
-<script src="direccion.js"></script>
-<script src="app.js"></script>
+<script src="config.js?v=20261221"></script>
+<script src="escaner.js?v=20261221"></script>
+<script src="lugares.js?v=20261221"></script>
+<script src="direccion.js?v=20261221"></script>
+<script src="app.js?v=20261221"></script>
 </body>
 </html>
