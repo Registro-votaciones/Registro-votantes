@@ -94,7 +94,8 @@ Para eso hay que conectar Google con GitHub **una sola vez** (unos 10 minutos; s
 
 Para saber quién trajo a cada persona, agrega `?ref=` y el nombre del líder:
 `https://registro-votaciones.github.io/Registro-votantes/?ref=Carlos`
-Ese nombre queda guardado en la columna **Referido por**.
+Ese nombre queda guardado en la columna **Referido por**. Si el link no trae `?ref=`, queda **Nicolas**
+(`REFERIDO_POR_DEFECTO` en `apps-script/Codigo.gs`).
 
 ## Celular ya escrito
 

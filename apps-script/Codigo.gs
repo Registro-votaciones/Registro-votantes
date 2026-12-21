@@ -51,6 +51,8 @@ var COLUMNAS = [
 // oficial. La dirección de la Registraduría se cambia en config.js, no aquí.
 var PAGINA_CONSULTA = 'https://registro-votaciones.github.io/Registro-votantes/consultar.html';
 var TEXTO_BOTON = '🔎 Consultar puesto';
+// Lo que queda en "Referido por" cuando el link no trae ?ref=Nombre.
+var REFERIDO_POR_DEFECTO = 'Nicolas';
 
 function doPost(e) {
   var lock = LockService.getScriptLock();
@@ -91,6 +93,10 @@ function doPost(e) {
       fila = filaLibre(hoja, cols);
       valores.fecha = ahora; // en una actualización se conserva la fecha original
     }
+    // Sin ?ref= queda el de siempre, sin reemplazar a quien ya estuviera anotado
+    if (!valores.referido && String(hoja.getRange(fila, cols.referido).getValue()).trim() === '') {
+      valores.referido = REFERIDO_POR_DEFECTO;
+    }
     escribir(hoja, cols, fila, valores, actualizado);
     ponerNumero(hoja, cols, fila);
     ponerUbicacion(hoja, cols, fila, d);
@@ -111,8 +117,9 @@ function doGet() {
   lock.waitLock(15000);
   try {
     var hoja = obtenerHoja();
+    var limpieza = limpiezaUnica(hoja);
     ponerBotones(hoja, columnas(hoja));
-    return ContentService.createTextOutput('El formulario está conectado correctamente. Botones de consulta: OK');
+    return ContentService.createTextOutput('El formulario está conectado correctamente. Botones de consulta: OK' + limpieza);
   } catch (err) {
     console.error(err);
     return ContentService.createTextOutput('No se pudieron poner los botones de consulta. Revisa las ejecuciones en Apps Script.');
@@ -240,6 +247,49 @@ function escribir(hoja, cols, fila, valores, actualizando) {
     celda.setValue(valores[c.id]);
     if (c.formato) celda.setNumberFormat(c.formato);
   });
+}
+
+// Se ejecuta UNA sola vez (queda anotado en las propiedades del script), pedida por el dueño
+// el 21/12/2026: borra el registro de prueba y la columna vieja "Consultar puesto".
+// Solo borra el registro si es el único de la hoja, para no tocar nunca datos reales.
+function limpiezaUnica(hoja) {
+  var props = PropertiesService.getScriptProperties();
+  if (props.getProperty('LIMPIEZA_PRUEBA_2026_12_21')) return '';
+  props.setProperty('LIMPIEZA_PRUEBA_2026_12_21', 'hecha');
+
+  var cols = columnas(hoja);
+  var desde = cols.fila + 1;
+  var n = Math.max(hoja.getLastRow() - cols.fila, 0);
+  var filas = [];
+  if (n) {
+    var ced = hoja.getRange(desde, cols.cedula, n, 1).getValues();
+    var nom = hoja.getRange(desde, cols.nombre, n, 1).getValues();
+    for (var i = 0; i < n; i++) {
+      if (String(ced[i][0]).trim() !== '' || String(nom[i][0]).trim() !== '') filas.push(desde + i);
+    }
+  }
+  var texto = '. Registro de prueba: ';
+  if (filas.length === 1) {
+    CAMPOS.forEach(function (c) { hoja.getRange(filas[0], cols[c.id]).clearContent(); });
+    texto += 'borrado';
+  } else {
+    texto += 'no se borró, hay ' + filas.length + ' registros';
+  }
+
+  texto += '. Columna vieja: ';
+  var titulos = hoja.getRange(cols.fila, 1, 1, hoja.getLastColumn()).getValues()[0].map(normalizar);
+  var vieja = titulos.lastIndexOf('consultar puesto') + 1;
+  if (!vieja || esUsada(cols, vieja)) return texto + 'no existe';
+  if (n) {
+    var rango = hoja.getRange(desde, vieja, n, 1);
+    var formulas = rango.getFormulas();
+    var ajeno = rango.getValues().some(function (v, k) {
+      return String(v[0]).trim() !== '' && formulas[k][0].indexOf('https://wa.me/') < 0;
+    });
+    if (ajeno) return texto + 'no se borró, tiene otros datos';
+  }
+  hoja.deleteColumn(vieja);
+  return texto + 'borrada';
 }
 
 // En la casilla del puesto de cada persona con cédula y sin puesto deja un botón (link) para
