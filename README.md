@@ -11,19 +11,19 @@ Si una cédula ya está registrada, se actualiza esa fila en lugar de duplicarla
 
 ## Dónde quedan los registros
 
-Cada registro llega a la hoja de cálculo de Google **Registro votaciones** (antes se llamaba
-"Registro votantes"; el script le cambia el nombre solo con el primer registro después de publicar la nueva versión),
-en el Google Drive de la cuenta que creó el Apps Script, pestaña **Registros**. Una fila por persona:
+Los registros llegan a **tu hoja de Google de siempre** (su ID está en `ID_HOJA`, arriba de `apps-script/Codigo.gs`),
+en la pestaña **Registros** si existe, o si no en la primera pestaña. Una fila por persona.
 
-![Ejemplo de cómo se ve la hoja con registros (datos inventados)](hoja-ejemplo.png)
+- El script **no depende del orden de tus columnas**: busca cada dato por el nombre del encabezado de la fila 1
+  (por ejemplo "Cédula", "CC" o "Documento"; "Celular" o "Teléfono"; "Ciudad" o "Municipio"). La lista completa está en `CAMPOS`.
+- Si a tu hoja le falta una columna (por ejemplo "Consultar puesto"), la agrega al final con ese nombre para no perder el dato.
+- Si la cédula ya está, actualiza esa fila sin borrar lo que ya tenía y sin tocar tus otras columnas (Estado, Notas, etc.).
+- La hoja tiene que ser de Google Sheets (no un archivo .xlsx subido) y la cuenta del Apps Script debe poder editarla.
+- Para revisar cómo quedó todo emparejado: en Apps Script ejecuta `prepararHoja` y mira el Registro de ejecución.
 
-- **A–L** las llena el formulario. **M (Estado de seguimiento)** y **N (Notas)** quedan libres para el equipo.
-- **O** trae el link "📲 Consultar" cuando la persona no puso puesto de votación.
-- **P (Ciudad)** y **Q (Ubicación mapa)** aparecen cuando se publica la versión con dirección fácil.
+Así se veía la hoja que creaba el script antes (datos inventados):
 
-Para encontrarla: en Google Drive busca "Registro votaciones", o en Apps Script ejecuta `prepararHoja`
-y abre el link que sale en el Registro de ejecución. Se puede descargar como Excel con
-**Archivo → Descargar → Microsoft Excel (.xlsx)**.
+![Ejemplo de hoja con registros (datos inventados)](hoja-ejemplo.png)
 
 ## Que no salga el nombre ni el correo del dueño
 
@@ -53,7 +53,11 @@ Para eso hay que conectar Google con GitHub **una sola vez** (unos 10 minutos; s
    - Escribe `code ~/.clasprc.json`, toca dentro del archivo → **Seleccionar todo** → **Copiar**.
    - Al terminar el paso 4, borra el Codespace en https://github.com/codespaces.
 
-   Con computador: instala Node.js, corre el mismo `npx @google/clasp@2.4.2 login` y copia el archivo `~/.clasprc.json`.
+   **Con Mac (más fácil):**
+   - Instala Node.js: descarga el instalador "LTS" para macOS en https://nodejs.org y ábrelo (Continuar → Instalar).
+   - Abre **Terminal** (Cmd + espacio, escribe "Terminal", Enter) y escribe `npx @google/clasp@2.4.2 login` (Enter, y "y" si pregunta).
+   - Se abre el navegador: entra con la cuenta de Google dueña del Apps Script y toca **Permitir**. La Terminal dice "Authorization successful".
+   - Escribe `pbcopy < ~/.clasprc.json`: el contenido queda copiado, listo para pegar en el secreto del paso 4.
 4. **Guarda los dos secretos en GitHub:** en el repositorio → **Settings → Secrets and variables → Actions →
    New repository secret**:
    - `SCRIPT_ID` con el ID del paso 2.
