@@ -22,7 +22,10 @@ var CAMPOS = [
   { id: 'cedula',     nombres: ['Número de documento', 'Cédula', 'Cedula', 'CC', 'C.C.', 'No. cédula', 'Número de cédula', 'Cédula de ciudadanía', 'Documento', 'Número de documento', 'Identificación'] },
   { id: 'nombre',     nombres: ['Nombres y apellidos', 'Nombre', 'Nombres', 'Nombre completo', 'Nombre y apellido', 'Nombres completos'] },
   { id: 'telefono',   nombres: ['Celular', 'Teléfono', 'Telefono', 'Cel', 'Número de celular', 'Número celular', 'Móvil', 'WhatsApp', 'Contacto'] },
-  { id: 'cumpleanos', nombres: ['Cumpleaños', 'Fecha de cumpleaños', 'Fecha de nacimiento', 'Nacimiento'] },
+  { id: 'cumpleanos', nombres: ['Cumpleaños', 'Fecha de cumpleaños', 'Fecha de nacimiento', 'Nacimiento'], formato: 'dd/mm/yyyy' },
+  { id: 'vinculo',    nombres: ['Vínculo con el responsable', 'Vínculo', 'Parentesco', 'Relación'] },
+  { id: 'departamento', nombres: ['Departamento', 'Depto', 'Departamento de votación'] },
+  { id: 'localidad',  nombres: ['Localidad', 'Comuna', 'Localidad o comuna'] },
   { id: 'direccion',  nombres: ['Dirección', 'Direccion', 'Dirección de residencia', 'Residencia'] },
   { id: 'puesto',     nombres: ['Puesto de votación', 'Puesto', 'Lugar de votación', 'Puesto votación'] },
   { id: 'mesa',       nombres: ['Mesa', 'Mesa de votación', 'No. mesa'] },
@@ -43,7 +46,7 @@ var COLUMNAS = [
   'Fecha de registro', 'Cédula', 'Nombres y apellidos', 'Celular', 'Cumpleaños',
   'Dirección', 'Puesto de votación', 'Mesa', 'Género musical', 'Referido por',
   'Autoriza datos', 'Última actualización', 'Estado de seguimiento', 'Notas', 'Consultar puesto',
-  'Ciudad', 'Ubicación (mapa)'
+  'Ciudad', 'Ubicación (mapa)', 'Vínculo con el responsable', 'Departamento', 'Localidad'
 ];
 // Chat oficial de WhatsApp de la Registraduría para consultar el puesto con la cédula
 var WHATSAPP_PUESTO = '573102579432';
@@ -78,7 +81,10 @@ function doPost(e) {
       referido: limpio(d.referido),
       autoriza: 'Sí',
       actualizado: ahora,
-      ciudad: limpio(d.ciudad)
+      ciudad: limpio(d.ciudad),
+      vinculo: limpio(d.vinculo),
+      departamento: limpio(d.departamento),
+      localidad: limpio(d.localidad)
     };
 
     var fila = buscarCedula(hoja, cols, cedula);
@@ -89,7 +95,7 @@ function doPost(e) {
     }
     escribir(hoja, cols, fila, valores, actualizado);
     ponerNumero(hoja, cols, fila);
-    ponerLink(hoja, cols, fila, cedula, puesto);
+    ponerLink(hoja, cols, fila, cedula, String(hoja.getRange(fila, cols.puesto).getValue()).trim());
     ponerUbicacion(hoja, cols, fila, d);
     return respuesta({ ok: true, actualizado: actualizado });
   } catch (err) {
@@ -217,6 +223,8 @@ function escribir(hoja, cols, fila, valores, actualizando) {
     if (!(c.id in valores)) return;
     if (actualizando && valores[c.id] === '') return;
     var celda = hoja.getRange(fila, cols[c.id]);
+    // "Por consultar" o "No aplica" tampoco reemplazan un dato real que ya estaba
+    if (actualizando && /^(Por consultar|No aplica)$/.test(valores[c.id]) && String(celda.getValue()).trim() !== '') return;
     celda.setValue(valores[c.id]);
     if (c.formato) celda.setNumberFormat(c.formato);
   });
